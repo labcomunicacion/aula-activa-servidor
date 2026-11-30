@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>En vivo · Aula Activa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Página del alumno: solo participar. Mismo tono que Aula Activa: medianoche con violeta, cian y rosa. */
+:root{--bg0:#0b0a1f;--edge:rgba(255,255,255,.11);--fg:#f1efff;--muted:#a6a2d2;--violet:#8b5cf6;--cyan:#22d3ee;--pink:#ff4fa3;--lilac:#c4b5fd;--ok:#34d399;--signal:#22d3ee;
+  --grad:linear-gradient(120deg,#8b5cf6,#22d3ee);--grad2:linear-gradient(120deg,#ff4fa3,#8b5cf6);--stripe:linear-gradient(90deg,#8b5cf6,#22d3ee 50%,#ff4fa3);
+  --display:"Outfit","Segoe UI",system-ui,sans-serif;--body:"Manrope","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 60% at 15% 0%,rgba(139,92,246,.35),transparent 70%),radial-gradient(80% 50% at 100% 40%,rgba(34,211,238,.18),transparent 70%),radial-gradient(90% 60% at 30% 100%,rgba(255,79,163,.22),transparent 70%),var(--bg0);background-attachment:fixed;color:var(--fg);font:16px/1.5 var(--body);overflow-x:clip}
+button.b{font:700 15px/1.2 var(--body);cursor:pointer;color:var(--fg);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;min-height:44px;transition:transform .08s,background .15s}
+button.b:hover:not(:disabled){background:rgba(255,255,255,.12)}
+button.b:active:not(:disabled){transform:scale(.96)}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+button.b.pick{background:var(--grad);border:0;color:#fff;box-shadow:0 12px 30px -14px rgba(34,211,238,.7)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.label::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink);animation:led 1s steps(1) infinite}
+@keyframes led{50%{opacity:.25}}
+.hint{color:var(--muted);font-size:14px;line-height:1.45;margin:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.av{border-radius:50%;overflow:hidden;display:block;flex:none;border:3px solid #0b0a1f;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 10px 24px -10px rgba(0,0,0,.8)}
+.av svg{display:block;width:100%;height:100%}
+.xpbar{height:7px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:var(--stripe);border-radius:99px;transition:width .5s}
+.undo{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.undo:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.lm{padding:5px 8px;border-radius:10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.lm b{margin-right:6px;color:var(--lilac)}
+.lm.q{border-left:3px solid var(--cyan);background:rgba(34,211,238,.08)}.lm.q b{color:var(--cyan)}
+.lvform{display:flex;gap:6px}
+.lvform input{flex:1;min-width:0}
+.lvform input:disabled{opacity:.5}
+.stu{max-width:560px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px 48px;display:flex;flex-direction:column;gap:14px}
+.stu h1{margin:8px 0 2px;font:800 clamp(26px,7vw,36px)/1.05 var(--display);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance}
+.stu h2{margin:0 0 10px;font:700 18px var(--display)}
+.scard{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:20px;padding:16px}
+.scard input{width:100%;font:16px var(--body);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg)}
+.sroster{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+.sroster button{all:unset;cursor:pointer;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:8px 10px;border-radius:12px;border:1px solid var(--edge);font-weight:600}
+.sroster button:hover,.sroster button:focus-visible{border-color:var(--violet);outline:none;background:rgba(139,92,246,.12)}
+.sroster .av{width:38px;height:38px;border-width:2px}
+.sme{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;position:relative}
+.sme .av{width:64px;height:64px}
+.sme b{font:800 19px/1.15 var(--display);overflow-wrap:anywhere;padding-right:70px;display:block}
+.smeta{color:var(--muted);font-size:14px;margin:2px 0 6px}
+.sme .undo{position:absolute;right:14px;top:12px}
+.sreacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sreacts .b{font-size:30px;min-height:64px;padding:0;display:grid;place-items:center}
+.spopt{display:block;width:100%;text-align:left;margin-top:8px}
+.spopt.sel{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
+.smsgs{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.stu .controls .b{flex:1}
+.sturn{border-radius:20px;padding:18px;text-align:center;background:rgba(255,255,255,.07);border:1px solid var(--edge);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.sturn.mine{background:var(--grad2);border:0;color:#fff;box-shadow:0 20px 50px -18px rgba(255,79,163,.8)}
+.sturn small{display:block;font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.sturn b{display:block;font:800 clamp(26px,8vw,40px)/1.05 var(--display);margin:4px 0}
+.sturn span{display:block;font-weight:600;line-height:1.35}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.stoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:var(--grad);color:#fff;font:800 22px var(--display);padding:10px 20px;border-radius:99px;box-shadow:0 14px 34px -12px rgba(139,92,246,.8);animation:drop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+.sptag{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px}
+.spopt.ok{background:linear-gradient(120deg,#059669,#34d399)!important;color:#fff!important;border-color:transparent!important;opacity:1!important}
+.spopt.bad{background:rgba(251,113,133,.18)!important;border-color:#fb7185!important;opacity:1!important}
+.sgood{color:var(--ok)!important;font-weight:800}
+.scard textarea{width:100%;font:16px/1.4 var(--body);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg);resize:vertical}
+.sfx{position:fixed;right:0;bottom:0;width:min(60vw,260px);height:85vh;pointer-events:none;overflow:hidden;z-index:50}
+.lvfly{position:absolute;bottom:-70px;line-height:1;pointer-events:none;will-change:transform,opacity;animation:lvrise var(--t,3.8s) cubic-bezier(.2,.6,.35,1) forwards!important}
+.lvfly .sw{display:flex;flex-direction:column;align-items:center;animation:lvsway var(--sp,1.2s) ease-in-out infinite alternate!important}
+.lvfly .em{font-size:var(--s,48px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.lvfly small{display:block;font:700 12px var(--body);color:#fff;text-align:center;white-space:nowrap;background:rgba(14,12,40,.72);padding:2px 8px;border-radius:99px;margin-top:4px}
+@keyframes lvrise{0%{transform:translateY(0) scale(.3);opacity:0}8%{transform:translateY(-30px) scale(1.15);opacity:1}14%{transform:translateY(-50px) scale(1)}75%{opacity:1}100%{transform:translateY(calc(-1*var(--h,460px))) scale(.9);opacity:0}}
+@keyframes lvsway{from{transform:translateX(calc(-1*var(--sx,20px))) rotate(-8deg)}to{transform:translateX(var(--sx,20px)) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.lvfly{animation:lvrise var(--t,3.8s) ease-out forwards!important}.lvfly .sw{animation:none!important}}
+.swords{display:flex;flex-direction:column;gap:8px}
+.swords input{font:700 20px var(--display);text-align:center;letter-spacing:.01em}
+.scert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:linear-gradient(120deg,rgba(139,92,246,.25),rgba(34,211,238,.15),rgba(255,79,163,.22))!important;border-color:rgba(196,181,253,.4)!important}
+.scerti{font-size:34px}.scert b{display:block;font:800 17px var(--display)}.scert small{color:var(--muted);font-size:13px}
+.certov{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(5,4,18,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.certov img{max-width:100%;max-height:calc(100vh - 170px);border-radius:16px;box-shadow:0 30px 70px -20px rgba(139,92,246,.7);animation:pop .5s cubic-bezier(.3,1.4,.5,1)}
+.certov img:not([src]){display:none}
+.certacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.certacts .b{min-width:110px}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="stu" id="stuView">
+  <div><span class="label">En vivo</span><h1 id="sTitle">Aula Activa</h1><p class="hint" id="sStatus">Conectando con la clase…</p></div>
+  <div class="scard" id="sPick" hidden><h2>¿Quién eres?</h2><input id="sSearch" placeholder="Busca tu nombre" autocomplete="off" aria-label="Buscar tu nombre"><ul class="sroster" id="sRoster"></ul></div>
+  <div id="sMain" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="scard scert" id="sCertCard" hidden><span class="scerti" aria-hidden="true">🎓</span><div><b>Tu certificado de hoy está listo</b><small>Descárgalo o compártelo cuando quieras.</small></div><button class="b pick" id="sCertOpen" type="button">Ver</button></div>
+    <div class="sturn" id="sTurn" hidden><small id="sTurnTag"></small><b id="sTurnTxt"></b><span id="sTurnReto"></span></div>
+    <div class="scard sme"><span class="av" id="sAv"></span><div><b id="sName"></b><div class="smeta" id="sMeta"></div><div class="xpbar"><i id="sBar"></i></div></div><button class="undo" id="sNotMe" type="button">No soy yo</button></div>
+    <div class="scard"><h2>Reacciona</h2><div class="sreacts" id="sReacts"></div></div>
+    <div class="scard" id="sPoll" hidden></div>
+    <div class="scard"><h2>Chat de la clase</h2><div class="smsgs" id="sMsgs"></div>
+      <form class="lvform" id="sForm"><input id="sIn" maxlength="200" placeholder="Escribe un mensaje…" autocomplete="off" aria-label="Mensaje"><button class="b pick">Enviar</button></form>
+      <div class="controls" style="margin-top:8px"><button class="b" id="sAsk" type="button">Enviar como pregunta</button><button class="b" id="sHand" type="button">✋ Levantar la mano</button></div></div>
+  </div>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales.</p>
+</section>
+<div class="sfx" id="sFx" aria-hidden="true"></div>
+<div class="certov" id="certOv" hidden role="dialog" aria-label="Tu certificado"><p class="hint" id="certMsg"></p><img id="certImg" alt="Tu certificado de participación"><div class="certacts"><button class="b pick" id="certDl" type="button">Descargar</button><button class="b pick" id="certShare" type="button" hidden>Compartir</button><button class="b" id="certClose" type="button">Cerrar</button></div></div>
+<div id="intro" hidden></div><div id="app" hidden></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const PAL=["#a78bfa","#22d3ee","#f472b6","#fbbf24","#34d399","#fb7185","#60a5fa","#c084fc","#2dd4bf","#fde68a"];
+function hash(str){let h=2166136261;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const avCache={};
+function avatar(name){
+  if(avCache[name]) return avCache[name];
+  const h=hash(name), r=rng(h), bg=PAL[h%PAL.length], fg="#121315";
+  const round=r()<.35, cells=[]; let on=0;
+  for(let y=0;y<5;y++)for(let x=0;x<3;x++){ const v=r()<.52; if(v){on++;cells.push([x,y]); if(x<2)cells.push([4-x,y]);} }
+  if(on<3){cells.push([2,1],[2,2],[1,3],[3,3]);}
+  const sz=1.25, o=1.875;
+  const shapes=cells.map(([x,y])=>round
+    ?`<circle cx="${o+x*sz+sz/2}" cy="${o+y*sz+sz/2}" r="${sz*.48}"/>`
+    :`<rect x="${o+x*sz}" y="${o+y*sz}" width="${sz+.02}" height="${sz+.02}"/>`).join("");
+  const accent=r()<.5?`<circle cx="5" cy="5" r="4.6" fill="none" stroke="${fg}" stroke-opacity=".15" stroke-width=".35"/>`:"";
+  return avCache[name]=`<svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" fill="${bg}"/>${accent}<g fill="${fg}">${shapes}</g></svg>`;
+}
+
+let sound=true, ac=null;
+const actx=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function tone(f,d=.08,v=.15,type="square",delay=0){ if(!sound)return; try{ const c=actx(),t=c.currentTime+delay;
+  const o=c.createOscillator(),g=c.createGain(); o.type=type;o.frequency.value=f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(c.destination); o.start(t); o.stop(t+d);}catch(e){} }
+
+const LV_SALA=(new URLSearchParams(location.search).get("sala")||"").replace(/[^a-z0-9-]/gi,"").slice(0,40);
+const LV_K=(new URLSearchParams(location.search).get("k")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,16);
+const LV_PFX="aulaactiva-v2-";
+const LV_RELAY=new URLSearchParams(location.search).get("s")==="1"&&/^https?:$/.test(location.protocol);
+/* ---- Conexión por el servidor propio de Aula Activa (WebSocket). Imita lo que el resto del código usa de PeerJS. ---- */
+function mkEmitter(o){ const h={}; o.on=(e,f)=>{ (h[e]=h[e]||[]).push(f); return o; }; o.emit=(e,...a)=>{ (h[e]||[]).slice().forEach(f=>{ try{ f(...a); }catch(x){ console.error(x); } }); }; return o; }
+const relayWs=base=>String(base||"").replace(/^http/i,"ws").replace(/\/+$/,"")+"/ws";
+function RelayPeer(id,opts){
+  const P=mkEmitter({id:id||"",disconnected:false,destroyed:false});
+  const server=opts.server, signer=opts.signer;
+  const isHost=!!id; let ws=null, conns=new Map(), pingT=0, closedByUs=false;
+  function keepAlive(sock){ clearInterval(pingT); pingT=setInterval(()=>{ try{ if(sock.readyState===1) sock.send("ping"); }catch(e){} },25000); }
+  if(isHost){
+    const mkConn=cid=>mkEmitter({cid,open:false,send(m){ try{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({to:cid,m})); }catch(e){} },close(){}});
+    const dropAll=()=>{ conns.forEach(c=>{ if(c.open){ c.open=false; c.emit("close"); } }); conns.clear(); };
+    P.broadcast=m=>{ try{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({to:"*",m})); }catch(e){} };
+    P.reconnect=()=>{ if(P.destroyed) return; open(); };
+    P.destroy=()=>{ P.destroyed=true; closedByUs=true; clearInterval(pingT); try{ ws&&ws.close(); }catch(e){} dropAll(); };
+    function open(){
+      closedByUs=false; let sock;
+      try{ sock=ws=new WebSocket(relayWs(server)+"?role=host&room="+encodeURIComponent(id)); }catch(e){ setTimeout(()=>P.emit("error",{type:"network"}),0); return; }
+      sock.onmessage=async ev=>{ if(sock!==ws||ev.data==="pong") return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(m.sys==="challenge"){ try{ const r=await signer(m.n,id); sock.send(JSON.stringify({sys:"auth",pub:r.pub,sig:r.sig})); }catch(e){ P.emit("error",{type:"invalid-key"}); } return; }
+        if(m.sys==="ok"){ P.disconnected=false; keepAlive(sock); P.emit("open",id); return; }
+        if(m.sys==="join"){ if(conns.has(m.cid)) return; const c=mkConn(m.cid); conns.set(m.cid,c); P.emit("connection",c); setTimeout(()=>{ if(conns.get(m.cid)===c){ c.open=true; c.emit("open"); } },0); return; }
+        if(m.sys==="leave"){ const c=conns.get(m.cid); if(c){ conns.delete(m.cid); c.open=false; c.emit("close"); } return; }
+        if(m.from){ const c=conns.get(m.from); if(c&&c.open) c.emit("data",m.m); } };
+      sock.onclose=ev=>{ if(sock!==ws) return; clearInterval(pingT); dropAll(); if(closedByUs||P.destroyed) return;
+        if(ev.code===4001){ P.destroyed=true; P.emit("error",{type:"unavailable-id"}); return; }
+        if(ev.code===4003){ P.destroyed=true; P.emit("error",{type:"invalid-key"}); return; }
+        P.disconnected=true; P.emit("disconnected"); };
+      sock.onerror=()=>{};
+    }
+    open();
+  } else {
+    P.reconnect=()=>{ P.disconnected=false; };
+    P.destroy=()=>{ P.destroyed=true; };
+    setTimeout(()=>P.emit("open",""),0);
+    P.connect=room=>{
+      const C=mkEmitter({open:false,send(m){ try{ if(sock.readyState===1) sock.send(JSON.stringify(m)); }catch(e){} },close(){ try{ sock.close(); }catch(e){} }});
+      let sock; try{ sock=new WebSocket(relayWs(server)+"?role=student&room="+encodeURIComponent(room)); }catch(e){ setTimeout(()=>P.emit("error",{type:"network"}),0); return C; }
+      let ready=false;
+      sock.onmessage=ev=>{ if(ev.data==="pong") return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(!ready&&m&&m.sys==="ready"){ ready=true; C.open=true; keepAlive(sock); C.emit("open"); return; }
+        if(ready) C.emit("data",m); };
+      sock.onclose=ev=>{ clearInterval(pingT); const was=C.open; C.open=false;
+        if(!ready&&ev.code===4004){ P.emit("error",{type:"peer-unavailable"}); return; }
+        if(was) C.emit("close"); else P.emit("error",{type:"network"}); };
+      sock.onerror=()=>{};
+      return C;
+    };
+  }
+  return P;
+}
+
+const EMO=["👏","❤️","😂","🔥","🤯","👍","🤔","🎉"];
+const lvClean=(s,n)=>String(s??"").replace(/\s+/g," ").trim().slice(0,n);
+const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const hexOf=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+const ECDSA={name:"ECDSA",namedCurve:"P-256"}, SIGN={name:"ECDSA",hash:"SHA-256"};
+const proofText=(n,code)=>new TextEncoder().encode("aula-activa|"+code+"|"+n);
+/* ================= Vista del alumno (enlace con ?sala=) ================= */
+function makeFly(host,e,n){ if(!host) return; const live=host.querySelectorAll(".lvfly").length; if(live>25) return;
+  const d=document.createElement("div"), t=3.2+Math.random()*1.6, H=host.clientHeight||window.innerHeight;
+  d.className="lvfly"; d.style.right=(2+Math.random()*40)+"%";
+  d.style.setProperty("--t",t+"s"); d.style.setProperty("--h",(H*.85+60)+"px"); d.style.setProperty("--s",(34+Math.random()*20)+"px");
+  d.style.setProperty("--sx",(8+Math.random()*16)+"px"); d.style.setProperty("--sp",(.9+Math.random()*.8)+"s");
+  const sw=document.createElement("span"); sw.className="sw"; const em=document.createElement("span"); em.className="em"; em.textContent=e; sw.appendChild(em);
+  if(n){ const sm=document.createElement("small"); sm.textContent=n; sw.appendChild(sm); }
+  d.appendChild(sw); host.appendChild(d); setTimeout(()=>d.remove(),t*1000+200); }
+/* ---- certificado (celular) ---- */
+function avatarCells(name){ const h=hash(name), r=rng(h), bg=PAL[h%PAL.length], round=r()<.35, cells=[]; let on=0;
+  for(let y=0;y<5;y++)for(let x=0;x<3;x++){ const v=r()<.52; if(v){ on++; cells.push([x,y]); if(x<2) cells.push([4-x,y]); } }
+  if(on<3) cells.push([2,1],[2,2],[1,3],[3,3]); return {bg,round,cells}; }
+function drawAvatar(x,name,cx,cy,R){ const sp=avatarCells(name), s=2*R/10, ox=cx-R, oy=cy-R;
+  x.save(); x.beginPath(); x.arc(cx,cy,R,0,7); x.clip(); x.fillStyle=sp.bg; x.fillRect(ox,oy,2*R,2*R); x.fillStyle="#121315";
+  sp.cells.forEach(([a,b])=>{ if(sp.round){ x.beginPath(); x.arc(ox+(1.875+a*1.25+.625)*s,oy+(1.875+b*1.25+.625)*s,.6*s,0,7); x.fill(); } else x.fillRect(ox+(1.875+a*1.25)*s,oy+(1.875+b*1.25)*s,1.27*s,1.27*s); });
+  x.restore(); }
+function rrPath(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+function wrapLines(x,text,max){ const words=String(text).split(/\s+/), out=[]; let cur="";
+  words.forEach(w=>{ const t=cur?cur+" "+w:w; if(x.measureText(t).width<=max||!cur) cur=t; else { out.push(cur); cur=w; } }); if(cur) out.push(cur); return out; }
+function fitFont(x,text,weight,size,family,max){ let s=size; do{ x.font=`${weight} ${s}px ${family}`; if(x.measureText(text).width<=max) break; s-=2; }while(s>20); return s; }
+function spaced(x,text,cx,y,sp){ const ch=[...text], w=ch.reduce((a,c)=>a+x.measureText(c).width,0)+sp*(ch.length-1); let px=cx-w/2; x.textAlign="left"; ch.forEach(c=>{ x.fillText(c,px,y); px+=x.measureText(c).width+sp; }); x.textAlign="center"; }
+async function drawCert(c){
+  try{ await Promise.all([document.fonts.load('800 64px "Outfit"'),document.fonts.load('600 30px "Manrope"'),document.fonts.load('700 30px "Manrope"')]); }catch(e){}
+  const W=1080,H=1350,cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  const F='"Outfit","Segoe UI",system-ui,sans-serif', B='"Manrope","Segoe UI",system-ui,sans-serif';
+  x.fillStyle="#0b0a1f"; x.fillRect(0,0,W,H);
+  [[.12,.1,"139,92,246",.8],[.95,.3,"34,211,238",.6],[.5,1.02,"255,79,163",.75]].forEach(([px,py,col,rr])=>{ const g=x.createRadialGradient(W*px,H*py,0,W*px,H*py,W*rr);
+    g.addColorStop(0,`rgba(${col},.34)`); g.addColorStop(.55,`rgba(${col},.08)`); g.addColorStop(1,`rgba(${col},0)`); x.fillStyle=g; x.fillRect(0,0,W,H); });
+  const R=rng(hash(c.full+c.date)); for(let i=0;i<90;i++){ x.fillStyle=`rgba(255,255,255,${.05+R()*.2})`; x.beginPath(); x.arc(R()*W,R()*H,.6+R()*1.8,0,7); x.fill(); }
+  const grad=(a,b)=>{ const g=x.createLinearGradient(a,0,b,0); g.addColorStop(0,"#8b5cf6"); g.addColorStop(.5,"#22d3ee"); g.addColorStop(1,"#ff4fa3"); return g; };
+  rrPath(x,34,34,W-68,H-68,48); x.lineWidth=4; x.strokeStyle=grad(34,W-34); x.stroke();
+  rrPath(x,52,52,W-104,H-104,36); x.lineWidth=1.5; x.strokeStyle="rgba(255,255,255,.09)"; x.stroke();
+  x.textAlign="center"; x.textBaseline="alphabetic";
+  x.fillStyle="#22d3ee"; x.font=`700 22px ${B}`; spaced(x,"AULA ACTIVA · CERTIFICADO SIMBÓLICO",W/2,128,4);
+  let fs=fitFont(x,c.title,800,74,F,880); x.font=`800 ${fs}px ${F}`; const tl=wrapLines(x,c.title,880).slice(0,2); let y=tl.length>1?196:222;
+  tl.forEach(l=>{ const w=x.measureText(l).width; x.fillStyle=grad(W/2-w/2,W/2+w/2); x.fillText(l,W/2,y); y+=fs*1.05; });
+  x.fillStyle="#a6a2d2"; x.font=`600 28px ${B}`; x.fillText("Se otorga a",W/2,318);
+  const ay=440, ar=88; const rg=x.createRadialGradient(W/2,ay,ar*.6,W/2,ay,ar*1.9); rg.addColorStop(0,"rgba(139,92,246,.55)"); rg.addColorStop(1,"rgba(139,92,246,0)"); x.fillStyle=rg; x.beginPath(); x.arc(W/2,ay,ar*1.9,0,7); x.fill();
+  x.beginPath(); x.arc(W/2,ay,ar+9,0,7); x.fillStyle=grad(W/2-ar,W/2+ar); x.fill(); x.beginPath(); x.arc(W/2,ay,ar+3,0,7); x.fillStyle="#0b0a1f"; x.fill();
+  drawAvatar(x,c.full,W/2,ay,ar);
+  fs=fitFont(x,c.full,800,64,F,900); x.font=`800 ${fs}px ${F}`; x.fillStyle="#f1efff"; x.fillText(c.full,W/2,616);
+  x.font=`800 28px ${F}`; const rk=(c.star?"★ ":"")+c.rank, rw=x.measureText(rk).width+64; rrPath(x,W/2-rw/2,644,rw,56,28); x.fillStyle=grad(W/2-rw/2,W/2+rw/2); x.fill(); x.fillStyle="#ffffff"; x.fillText(rk,W/2,682);
+  let yy=748; if(c.star){ x.fillStyle="#fcd34d"; x.font=`700 24px ${B}`; x.fillText("Mayor XP de la sesión",W/2,yy); yy+=40; } else yy+=6;
+  if(c.msg){ x.fillStyle="#d8d4f7"; x.font=`500 29px ${B}`; wrapLines(x,c.msg,820).slice(0,2).forEach(l=>{ x.fillText(l,W/2,yy+12); yy+=40; }); }
+  x.fillStyle="#f1efff"; fs=fitFont(x,c.course,700,32,F,880); x.font=`700 ${fs}px ${F}`; x.fillText(c.course,W/2,yy+40);
+  x.fillStyle="#a6a2d2"; x.font=`600 24px ${B}`; x.fillText(c.date,W/2,yy+78);
+  const tiles=[["XP hoy","+"+c.xpDay],["Nivel",String(c.lvl)],["Correctas",String(c.ok)],["Respuestas",String(c.resp)]], tw=196, tg=18, tx0=W/2-(tiles.length*tw+(tiles.length-1)*tg)/2, ty=yy+112;
+  tiles.forEach(([lb,v],i)=>{ const tx=tx0+i*(tw+tg); rrPath(x,tx,ty,tw,118,24); x.fillStyle="rgba(255,255,255,.06)"; x.fill(); x.strokeStyle="rgba(255,255,255,.12)"; x.lineWidth=1.5; x.stroke();
+    x.fillStyle=i===0?"#22d3ee":"#c4b5fd"; x.font=`800 50px ${F}`; x.fillText(v,tx+tw/2,ty+64); x.fillStyle="#a6a2d2"; x.font=`700 19px ${B}`; x.fillText(lb.toUpperCase(),tx+tw/2,ty+98); });
+  let ly=ty+160; if(c.logros&&c.logros.length){ x.fillStyle="#c4b5fd"; x.font=`700 24px ${B}`; x.fillText("Logros de hoy: "+c.logros.join(" · "),W/2,ly); ly+=10; }
+  const by=Math.max(ly+70,H-170);
+  x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=2; x.beginPath(); x.moveTo(150,by); x.lineTo(530,by); x.stroke();
+  x.fillStyle="#f1efff"; fs=fitFont(x,c.firma||"Aula Activa",700,30,F,380); x.font=`700 ${fs}px ${F}`; x.fillText(c.firma||"Aula Activa",340,by-16);
+  x.fillStyle="#a6a2d2"; x.font=`600 20px ${B}`; x.fillText(c.firma?"DOCENTE":"PARTICIPACIÓN EN CLASE",340,by+32);
+  const sx=W-250, sy=by-8; x.beginPath(); x.arc(sx,sy,74,0,7); x.fillStyle=grad(sx-74,sx+74); x.fill(); x.beginPath(); x.arc(sx,sy,64,0,7); x.fillStyle="#0b0a1f"; x.fill();
+  x.beginPath(); x.arc(sx,sy,56,0,7); x.setLineDash([4,6]); x.strokeStyle="rgba(196,181,253,.6)"; x.lineWidth=2; x.stroke(); x.setLineDash([]);
+  x.fillStyle="#f1efff"; x.font=`800 40px ${F}`; x.fillText("★",sx,sy+4); x.font=`800 16px ${F}`; x.fillStyle="#22d3ee"; x.fillText(c.date.split(" ").pop(),sx,sy+32);
+  x.fillStyle="rgba(166,162,210,.8)"; x.font=`600 19px ${B}`; x.fillText("Certificado simbólico de participación · sin valor académico",W/2,H-78);
+  return cv;
+}
+let CERT=null, certBlob=null;
+async function showCert(c){
+  CERT=c; $("sCertCard").hidden=false; $("certOv").hidden=false; $("certImg").removeAttribute("src"); $("certMsg").textContent="Preparando tu certificado…";
+  try{ const cv=await drawCert(c); certBlob=await new Promise(r=>cv.toBlob(r,"image/png")); $("certImg").src=URL.createObjectURL(certBlob); $("certMsg").textContent="¡Felicitaciones! Descárgalo o compártelo.";
+    $("certShare").hidden=!(navigator.canShare&&navigator.canShare({files:[new File([certBlob],"c.png",{type:"image/png"})]})); }
+  catch(e){ $("certMsg").textContent="No se pudo dibujar el certificado en este celular."; }
+}
+const certName=()=>"certificado-"+fold(CERT.full).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+new Date().toLocaleDateString("en-CA")+".png";
+function bindCert(){ $("certDl").onclick=()=>{ if(!certBlob) return; const u=URL.createObjectURL(certBlob), a=document.createElement("a"); a.href=u; a.download=certName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); };
+$("certShare").onclick=async()=>{ if(!certBlob) return; try{ await navigator.share({files:[new File([certBlob],certName(),{type:"image/png"})],title:"Mi certificado de participación",text:CERT.course}); }catch(e){} };
+$("certClose").onclick=()=>{ $("certOv").hidden=true; };
+$("sCertOpen").onclick=()=>{ if(CERT) $("certOv").hidden=false; }; }
+function startStudent(){ bindCert();
+  document.title="En vivo · Aula Activa"; $("intro").hidden=true; $("app").hidden=true; $("stuView").hidden=false;
+  const st=t=>{ $("sStatus").textContent=t; };
+  if(!LV_RELAY&&!window.Peer){ st("No cargó la conexión. Revisa tu internet y recarga la página."); return; }
+  if(LV_K.length!==16){ st("Este enlace está incompleto o es antiguo. Pide a tu profesor el enlace o el QR de la clase."); return; }
+  if(!(window.crypto&&crypto.subtle)){ st("Abre el enlace en Chrome, Safari o Edge actualizados (la dirección debe empezar con https://)."); return; }
+  let verified=false, failed=false, queue=[], nonce="", vT=0;
+  function fake(){ failed=true; verified=false; clearTimeout(timer); clearTimeout(vT); try{ conn&&conn.close(); }catch(e){}
+    $("sPick").hidden=true; $("sMain").hidden=true; $("sTitle").textContent="Sala no verificada";
+    st("⚠ Esta sala NO es la de tu profesor: alguien podría estar haciéndose pasar por él. No escribas nada y avísale al profesor."); }
+  async function checkProof(d){
+    try{ const pub=unb64(String(d.pub||"")), fp=hexOf(await crypto.subtle.digest("SHA-256",pub)).slice(0,16);
+      if(fp!==LV_K) return false;
+      const key=await crypto.subtle.importKey("raw",pub,ECDSA,false,["verify"]);
+      return await crypto.subtle.verify(SIGN,key,unb64(String(d.sig||"")),proofText(nonce,LV_SALA));
+    }catch(e){ return false; } }
+  let dev=store.get("cuentaExplosiva.dispositivo"); if(!dev){ dev=Math.random().toString(36).slice(2,12); store.set("cuentaExplosiva.dispositivo",dev); }
+  const meK="cuentaExplosiva.yo@"+LV_SALA; let myFull=store.get(meK)||"", roster=[], conn=null, S=null, counts=null, myVote=null, hand=false, timer=0, lastSend=0;
+  const seen=new Set();
+  const send=(t,d)=>{ try{ if(conn&&conn.open){ conn.send({t,d}); return true; } }catch(e){} return false; };
+  function sToast(t){ document.querySelectorAll(".stoast").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="stoast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
+  EMO.forEach(e=>{ const b=document.createElement("button"); b.type="button"; b.className="b"; b.textContent=e; b.setAttribute("aria-label","Reacción "+e);
+    b.onclick=()=>{ const now=Date.now(); if(now-(b._t||0)<350||now-(window._lr||0)<200) return; b._t=now; window._lr=now; send("react",{e}); makeFly($("sFx"),e,"Tú"); b.animate&&b.animate([{transform:"scale(.85)"},{transform:"scale(1)"}],{duration:200}); }; $("sReacts").appendChild(b); });
+  function showPick(msg){ $("sMain").hidden=true; $("sPick").hidden=false; if(msg) st(msg); renderRoster(); }
+  function renderRoster(){ const q=fold($("sSearch").value).split(/\s+/).filter(Boolean), ul=$("sRoster"); ul.innerHTML="";
+    const list=roster.filter(f=>q.every(w=>fold(f).includes(w)));
+    if(!list.length){ const li=document.createElement("li"); li.className="hint"; li.textContent=roster.length?"No encuentro ese nombre. Revisa cómo está escrito o avísale al profesor.":"Esperando la lista de la clase…"; ul.appendChild(li); return; }
+    list.forEach(f=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button"; b.innerHTML=`<span class="av">${avatar(f)}</span><span></span>`; b.lastChild.textContent=f;
+      b.onclick=()=>{ myFull=f; store.set(meK,f); st("Entrando…"); send("hello",{full:f,dev}); }; li.appendChild(b); ul.appendChild(li); }); }
+  $("sSearch").oninput=renderRoster;
+  $("sNotMe").onclick=()=>{ myFull=""; store.del(meK); if(hand){ send("hand",{up:false}); hand=false; updHand(); } showPick("Elige tu nombre de la lista."); $("sSearch").value=""; renderRoster(); $("sSearch").focus(); };
+  function addMsg(m){ if(!m||!m.id||seen.has(m.id)) return; seen.add(m.id); const box=$("sMsgs"), d=document.createElement("div"); d.className="lm"+(m.q?" q":"");
+    const b=document.createElement("b"); b.textContent=(m.q?"Pregunta · ":"")+lvClean(m.name,40); d.append(b,document.createTextNode(lvClean(m.text,200)));
+    const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(atB) box.scrollTop=box.scrollHeight; }
+  let myAns=null, myWords=null;
+  function renderPoll(){ const c=$("sPoll"), P=S&&S.poll; if(!P){ c.hidden=true; return; }
+    if(myVote&&myVote.pid!==P.id) myVote=null; if(myAns&&myAns.pid!==P.id) myAns=null; if(myWords&&myWords.pid!==P.id) myWords=null;
+    const wkeep=[...document.querySelectorAll(".swd")].some(i=>i===document.activeElement)?[...document.querySelectorAll(".swd")].map(i=>i.value):null;
+    const keep=document.activeElement&&document.activeElement.id==="sAnsIn"?$("sAnsIn").value:null;
+    c.hidden=false; c.innerHTML="";
+    const tg=document.createElement("small"); tg.className="sptag"; tg.textContent=P.kind==="nube"?"Nube de palabras":P.kind==="ab"?"Pregunta abierta":P.quiz?"Pregunta":"Encuesta"; c.appendChild(tg);
+    const h=document.createElement("h2"); h.textContent=lvClean(P.q,200); c.appendChild(h);
+    const n=document.createElement("p"); n.className="hint"; n.style.marginTop="8px";
+    if(P.kind==="nube"){ const mx=Math.min(3,Math.max(1,+P.max||1));
+      if(P.open){ const f=document.createElement("form"); f.className="swords";
+        for(let i=0;i<mx;i++){ const inp=document.createElement("input"); inp.className="swd"; inp.maxLength=24; inp.autocomplete="off"; inp.autocapitalize="none"; inp.enterKeyHint="send";
+          inp.placeholder=mx>1?"Palabra "+(i+1):"Tu palabra clave"; inp.setAttribute("aria-label",inp.placeholder); inp.value=wkeep?wkeep[i]||"":(myWords&&myWords.words[i])||""; f.appendChild(inp); }
+        const bt=document.createElement("button"); bt.className="b pick"; bt.textContent=myWords?"Actualizar":"Enviar a la nube"; f.appendChild(bt);
+        f.onsubmit=e=>{ e.preventDefault(); const words=[...f.querySelectorAll(".swd")].map(i=>lvClean(i.value,24)).filter(Boolean); if(!words.length){ f.querySelector(".swd").focus(); return; }
+          if(send("words",{pid:P.id,words})){ myWords={pid:P.id,words}; sToast("¡Enviado a la nube!"); words.forEach((w,j)=>setTimeout(()=>makeFly($("sFx"),"☁️",w),j*250)); renderPoll(); } else sToast("Sin conexión"); };
+        c.appendChild(f); n.textContent=myWords?"Tu palabra ya está en la nube del profesor. Puedes cambiarla mientras siga abierta.":"Aparecerá en la nube de la pantalla del profesor.";
+        if(wkeep) setTimeout(()=>{ const x=document.querySelector(".swd"); if(x) x.focus(); },0); }
+      else n.textContent=myWords?"La nube se cerró. Enviaste: "+myWords.words.join(", "):"La nube se cerró.";
+      c.appendChild(n); return; }
+    if(P.kind==="ab"){
+      if(P.open){ const ta=document.createElement("textarea"); ta.id="sAnsIn"; ta.maxLength=300; ta.rows=3; ta.placeholder="Escribe tu respuesta…"; ta.setAttribute("aria-label","Tu respuesta"); ta.value=keep!=null?keep:(myAns?myAns.text:"");
+        const bt=document.createElement("button"); bt.type="button"; bt.className="b pick"; bt.style.marginTop="8px"; bt.style.width="100%"; bt.textContent=myAns?"Actualizar respuesta":"Enviar respuesta";
+        bt.onclick=()=>{ const t=lvClean(ta.value,300); if(!t){ ta.focus(); return; } if(send("ans",{pid:P.id,text:t})){ myAns={pid:P.id,text:t}; sToast("Respuesta enviada"); renderPoll(); } else sToast("Sin conexión"); };
+        c.append(ta,bt); n.textContent=myAns?"Enviada. Puedes corregirla mientras siga abierta.":"Tu respuesta le llega al profesor.";
+        if(keep!=null) setTimeout(()=>{ const x=$("sAnsIn"); if(x){ x.focus(); x.setSelectionRange(x.value.length,x.value.length); } },0); }
+      else n.textContent=myAns?"Pregunta cerrada. Tu respuesta: «"+myAns.text+"»":"Pregunta cerrada.";
+      c.appendChild(n); return; }
+    (P.opts||[]).forEach((t,i)=>{ const b=document.createElement("button"); b.type="button"; let cls="b spopt"+(myVote&&myVote.i===i?" sel":"");
+      if(P.reveal){ if(i===P.ok) cls+=" ok"; else if(myVote&&myVote.i===i) cls+=" bad"; }
+      b.className=cls; b.disabled=!P.open; b.textContent=(P.reveal&&i===P.ok?"✓ ":"")+lvClean(t,80)+(counts&&!P.open&&(!P.quiz||P.reveal)?"  ·  "+(counts[i]||0):"");
+      b.onclick=()=>{ myVote={pid:P.id,i}; send("vote",{pid:P.id,i}); renderPoll(); }; c.appendChild(b); });
+    const okT=P.reveal&&P.opts?lvClean(P.opts[P.ok],80):"";
+    n.textContent=P.open?(myVote?"Respuesta enviada. Puedes cambiarla mientras siga abierta.":"Toca una opción.")
+      :P.reveal?(myVote?(myVote.i===P.ok?"¡Correcto!":"Incorrecta. La respuesta era: "+okT):"La respuesta correcta era: "+okT)
+      :P.quiz?"Cerrada. Espera a que el profesor revele la respuesta.":"Encuesta cerrada.";
+    if(P.reveal&&myVote&&myVote.i===P.ok){ n.className="hint sgood"; }
+    c.appendChild(n);
+    if(P.reveal&&myVote&&c._rev!==P.id){ c._rev=P.id; if(myVote.i===P.ok){ tone(988,.12,.12,"triangle"); tone(1319,.2,.12,"triangle",.1); } } }
+  function updHand(){ $("sHand").textContent=hand?"Bajar la mano":"✋ Levantar la mano"; $("sHand").classList.toggle("pick",hand); }
+  function onRaw(m){ if(failed||!m||typeof m!=="object") return;
+    if(verified){ onData(m); return; }
+    if(m.t==="proof"){ checkProof(m.d||{}).then(ok=>{ clearTimeout(vT); if(!ok){ fake(); return; } verified=true; const q=queue; queue=[]; q.forEach(onData); }); return; }
+    if(queue.length<200) queue.push(m); }
+  function onData(m){ if(!m||typeof m!=="object") return; const d=m.d;
+    if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
+      if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
+    else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull) return; $("sPick").hidden=true; $("sMain").hidden=false; $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
+      $("sMeta").textContent=`Nv ${+d.lvl||1} · ${lvClean(d.title,30)} · ${+d.xp||0} XP`; $("sBar").style.width=((+d.inLv||0)*10)+"%";
+      if(d.gain>0){ sToast("+"+d.gain+" XP"); tone(1319,.12,.12,"triangle"); } else if(d.gain<0) sToast(d.gain+" XP");
+      st("✓ Sala verificada · conectado como "+myFull.split(" ")[0]+". Lo que envíes aparece en la pantalla del profesor."); }
+    else if(m.t==="denied"){ myFull=""; store.del(meK); showPick(lvClean(d&&d.why,160)||"No se pudo entrar."); }
+    else if(m.t==="chat") addMsg(d);
+    else if(m.t==="history"&&Array.isArray(d)) d.forEach(addMsg);
+    else if(m.t==="state"){ S=d&&typeof d==="object"?d:null; if(S&&S.title) $("sTitle").textContent=lvClean(S.title,90);
+      const pz=!!(S&&S.paused); $("sIn").disabled=pz; $("sAsk").disabled=pz; $("sIn").placeholder=pz?"El profesor pausó el chat":"Escribe un mensaje…"; renderPoll(); }
+    else if(m.t==="tally"&&d){ if(S&&S.poll&&d.pid===S.poll.id&&Array.isArray(d.counts)){ counts=d.counts.map(n=>+n||0); renderPoll(); } }
+    else if(m.t==="turn"&&d){ const names=Array.isArray(d.names)?d.names:[], mine=!!myFull&&names.includes(myFull), box=$("sTurn");
+      box.hidden=false; box.classList.toggle("mine",mine); box.style.animation="none"; void box.offsetWidth; box.style.animation="";
+      $("sTurnTag").textContent=lvClean(d.tag,40); $("sTurnTxt").textContent=mine?"¡Te toca a ti!":"Le toca a "+names.map(n=>lvClean(n,140)).join(", "); $("sTurnReto").textContent=lvClean(d.reto,220);
+      if(mine){ tone(880,.15,.15,"triangle"); tone(1320,.25,.15,"triangle",.12); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} box.scrollIntoView({behavior:"smooth",block:"center"}); }
+      clearTimeout(box._t); box._t=setTimeout(()=>{ box.hidden=true; },mine?25000:9000); }
+    else if(m.t==="react"&&d){ if(d.f===myFull||!EMO.includes(d.e)) return; makeFly($("sFx"),d.e,lvClean(d.name,30)); }
+    else if(m.t==="cert"&&d&&d.full===myFull){ try{ navigator.vibrate&&navigator.vibrate([120,60,120,60,240]); }catch(e){} tone(784,.15,.12,"triangle"); tone(1046,.2,.12,"triangle",.12); tone(1568,.3,.12,"triangle",.26);
+      showCert({title:lvClean(d.title,60),msg:lvClean(d.msg,140),firma:lvClean(d.firma,60),course:lvClean(d.course,90),date:lvClean(d.date,40),full:myFull,lvl:+d.lvl||1,xpDay:+d.xpDay||0,ok:+d.ok||0,resp:+d.resp||0,
+        logros:Array.isArray(d.logros)?d.logros.map(t=>lvClean(t,30)).slice(0,3):[],rank:lvClean(d.rank,40),star:!!d.star}); }
+    else if(m.t==="handdown"){ hand=false; updHand(); sToast("El profesor te dio la palabra"); }
+    else if(m.t==="bye") st("El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.");
+  }
+  function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
+    if(send("chat",{id:dev+now.toString(36),text,q})) $("sIn").value=""; else sToast("Sin conexión"); }
+  $("sForm").onsubmit=e=>{ e.preventDefault(); chat(false); };
+  $("sAsk").onclick=()=>chat(true);
+  $("sHand").onclick=()=>{ hand=!hand; send("hand",{up:hand}); updHand(); };
+  const peer=LV_RELAY?RelayPeer(null,{server:location.origin}):new Peer();
+  const connect=()=>{ if(failed) return; clearTimeout(timer); verified=false; queue=[];
+    conn=peer.connect(LV_PFX+LV_SALA+"-"+LV_K.slice(0,10),{reliable:true});
+    conn.on("open",()=>{ st("Verificando que la sala sea la de tu profesor…"); nonce=hexOf(crypto.getRandomValues(new Uint8Array(16))); send("auth",{n:nonce});
+      clearTimeout(vT); vT=setTimeout(()=>{ if(!verified&&!failed){ st("La sala tarda en responder. Reintentando…"); try{ conn.close(); }catch(e){} clearTimeout(timer); timer=setTimeout(connect,2500); } },10000); });
+    conn.on("data",onRaw);
+    conn.on("close",()=>{ if(failed) return; st("Se perdió la conexión. Reintentando…"); clearTimeout(timer); timer=setTimeout(connect,3000); }); };
+  peer.on("open",connect);
+  peer.on("error",e=>{ if(failed) return; st(e.type==="peer-unavailable"?"La clase todavía no está abierta. Reintentando…":"Problema de conexión ("+e.type+"). Reintentando…");
+    clearTimeout(timer); timer=setTimeout(()=>{ if(peer.disconnected){ try{ peer.reconnect(); }catch(x){} } else connect(); },4000); });
+  peer.on("disconnected",()=>{ setTimeout(()=>{ try{ peer.reconnect(); }catch(x){} },2000); });
+}
+
+if(!LV_SALA){ $("sTitle").textContent="Aula Activa"; $("sStatus").textContent="Para entrar a tu clase, usa el enlace o el QR que comparte tu profesor."; }
+else startStudent();
+}
+</script>
+</body>
+</html>

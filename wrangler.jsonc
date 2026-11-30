@@ -1,0 +1,17 @@
+{
+  "name": "aula-activa",
+  "main": "./src/index.js",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "SALA", "class_name": "Sala" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Sala"] }
+  ]
+}
