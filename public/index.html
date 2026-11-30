@@ -88,6 +88,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .certov img{max-width:100%;max-height:calc(100vh - 170px);border-radius:16px;box-shadow:0 30px 70px -20px rgba(139,92,246,.7);animation:pop .5s cubic-bezier(.3,1.4,.5,1)}
 .certov img:not([src]){display:none}
 .certacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.certacts .b{min-width:110px}
+.rnow{text-align:center;padding:12px}.rnow small{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.rnow b{display:block;font:800 44px/1.05 var(--display);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rnow span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.rnav{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;touch-action:pan-y}
+.rnav .b{min-height:32vh;font-size:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px}
+.rnav .b small{font:700 15px var(--body)}
+.rq{width:100%;min-height:58px;font-size:17px!important;background:var(--grad2)!important;border:0!important;color:#fff!important}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rgrid .b{min-height:58px;font-size:14px}
+.rgrid .b.on{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
+#rView{display:flex;flex-direction:column;gap:12px}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -105,6 +115,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard"><h2>Chat de la clase</h2><div class="smsgs" id="sMsgs"></div>
       <form class="lvform" id="sForm"><input id="sIn" maxlength="200" placeholder="Escribe un mensaje…" autocomplete="off" aria-label="Mensaje"><button class="b pick">Enviar</button></form>
       <div class="controls" style="margin-top:8px"><button class="b" id="sAsk" type="button">Enviar como pregunta</button><button class="b" id="sHand" type="button">✋ Levantar la mano</button></div></div>
+  </div>
+  <div id="rView" hidden>
+    <div class="scard rnow"><small>Diapositiva</small><b id="rSlide">–</b><span id="rInfo"></span></div>
+    <div class="rnav" id="rNav"><button class="b" id="rPrev" type="button" aria-label="Diapositiva anterior">◀<small>Anterior</small></button><button class="b pick" id="rNext" type="button" aria-label="Diapositiva siguiente">▶<small>Siguiente</small></button></div>
+    <button class="b rq" id="rQ" type="button">Lanzar pregunta</button>
+    <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
+    <div class="scard" id="rHandsCard" hidden><h2>✋ Manos levantadas</h2><p id="rHands"></p></div>
+    <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
   <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales.</p>
 </section>
@@ -142,6 +160,7 @@ function tone(f,d=.08,v=.15,type="square",delay=0){ if(!sound)return; try{ const
 const LV_SALA=(new URLSearchParams(location.search).get("sala")||"").replace(/[^a-z0-9-]/gi,"").slice(0,40);
 const LV_K=(new URLSearchParams(location.search).get("k")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,16);
 const LV_PFX="aulaactiva-v2-";
+const LV_CTL=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,32);
 const LV_RELAY=new URLSearchParams(location.search).get("s")==="1"&&/^https?:$/.test(location.protocol);
 /* ---- Conexión por el servidor propio de Aula Activa (WebSocket). Imita lo que el resto del código usa de PeerJS. ---- */
 function mkEmitter(o){ const h={}; o.on=(e,f)=>{ (h[e]=h[e]||[]).push(f); return o; }; o.emit=(e,...a)=>{ (h[e]||[]).slice().forEach(f=>{ try{ f(...a); }catch(x){ console.error(x); } }); }; return o; }
@@ -308,7 +327,8 @@ function startStudent(){ bindCert();
   $("sNotMe").onclick=()=>{ myFull=""; store.del(meK); if(hand){ send("hand",{up:false}); hand=false; updHand(); } showPick("Elige tu nombre de la lista."); $("sSearch").value=""; renderRoster(); $("sSearch").focus(); };
   function addMsg(m){ if(!m||!m.id||seen.has(m.id)) return; seen.add(m.id); const box=$("sMsgs"), d=document.createElement("div"); d.className="lm"+(m.q?" q":"");
     const b=document.createElement("b"); b.textContent=(m.q?"Pregunta · ":"")+lvClean(m.name,40); d.append(b,document.createTextNode(lvClean(m.text,200)));
-    const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(atB) box.scrollTop=box.scrollHeight; }
+    const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(atB) box.scrollTop=box.scrollHeight;
+    if(LV_CTL){ const rb=$("rMsgs"); if(rb.querySelector(".hint")) rb.innerHTML=""; const c2=d.cloneNode(true); rb.appendChild(c2); while(rb.children.length>80) rb.firstChild.remove(); rb.scrollTop=rb.scrollHeight; if(m.q){ try{ navigator.vibrate&&navigator.vibrate(80); }catch(e){} } } }
   let myAns=null, myWords=null;
   function renderPoll(){ const c=$("sPoll"), P=S&&S.poll; if(!P){ c.hidden=true; return; }
     if(myVote&&myVote.pid!==P.id) myVote=null; if(myAns&&myAns.pid!==P.id) myAns=null; if(myWords&&myWords.pid!==P.id) myWords=null;
@@ -354,6 +374,10 @@ function startStudent(){ bindCert();
     if(m.t==="proof"){ checkProof(m.d||{}).then(ok=>{ clearTimeout(vT); if(!ok){ fake(); return; } verified=true; const q=queue; queue=[]; q.forEach(onData); }); return; }
     if(queue.length<200) queue.push(m); }
   function onData(m){ if(!m||typeof m!=="object") return; const d=m.d;
+    if(m.t==="hi"&&d&&LV_CTL){ if(d.title) $("sTitle").textContent=lvClean(d.title,90); send("remote",{tok:LV_CTL,cmd:"hi"}); return; }
+    if(m.t==="rstate"&&d&&LV_CTL){ rRender(d); return; }
+    if(m.t==="rdenied"&&LV_CTL){ $("rView").hidden=true; $("sTitle").textContent="Control remoto"; st("⚠ Este control ya no es válido. En tu computadora abre «Control remoto» y escanea el código nuevo."); return; }
+    if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
       if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
     else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull) return; $("sPick").hidden=true; $("sMain").hidden=false; $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
@@ -378,6 +402,20 @@ function startStudent(){ bindCert();
     else if(m.t==="handdown"){ hand=false; updHand(); sToast("El profesor te dio la palabra"); }
     else if(m.t==="bye") st("El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.");
   }
+  function rRender(d){ $("sPick").hidden=true; $("sMain").hidden=true; $("rView").hidden=false; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
+    $("rSlide").textContent=+d.total?`${+d.cur} / ${+d.total}`:"Sin diapositivas"; $("rInfo").textContent=`${+d.conn||0} ${+d.conn===1?"alumno conectado":"alumnos conectados"}`;
+    const q=d.q||{}; $("rQ").textContent=lvClean(q.label,60)||"Pregunta"; $("rQ").disabled=!!q.dis;
+    $("rPick").textContent=d.rolling?"Eligiendo…":d.ov?"Cerrar resultado":"Elegir al azar"; $("rPick").disabled=!!d.rolling||(!d.ov&&!d.pick);
+    $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
+    $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
+    const hs=Array.isArray(d.hands)?d.hands.map(h=>lvClean(h,30)):[]; $("rHandsCard").hidden=!hs.length; $("rHands").textContent=hs.join(", ");
+    if(hs.length>(rRender._h||0)){ try{ navigator.vibrate&&navigator.vibrate([60,40,60]); }catch(e){} } rRender._h=hs.length;
+    st("✓ Control remoto conectado a tu clase."); }
+  const cmd=c=>{ if(!send("remote",{tok:LV_CTL,cmd:c})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } };
+  if(LV_CTL){ document.title="Control remoto · Aula Activa"; $("sTitle").textContent="Control remoto";
+    $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black");
+    let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
+    nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
     if(send("chat",{id:dev+now.toString(36),text,q})) $("sIn").value=""; else sToast("Sin conexión"); }
   $("sForm").onsubmit=e=>{ e.preventDefault(); chat(false); };
