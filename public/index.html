@@ -98,6 +98,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rgrid .b{min-height:58px;font-size:14px}
 .rgrid .b.on{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
 #rView{display:flex;flex-direction:column;gap:12px}
+.sphoto{display:flex;flex-direction:column;align-items:center;gap:10px}
+.sphoto img{width:min(70vw,240px);aspect-ratio:1;object-fit:cover;border-radius:16px;border:6px solid #fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.7);transform:rotate(-2deg)}
+.sphoto .controls{width:100%}
+.sphchk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.sphchk input{width:20px;height:20px;accent-color:#8b5cf6}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -261,7 +265,8 @@ async function drawCert(c){
   x.fillStyle="#a6a2d2"; x.font=`600 28px ${B}`; x.fillText("Se otorga a",W/2,318);
   const ay=440, ar=88; const rg=x.createRadialGradient(W/2,ay,ar*.6,W/2,ay,ar*1.9); rg.addColorStop(0,"rgba(139,92,246,.55)"); rg.addColorStop(1,"rgba(139,92,246,0)"); x.fillStyle=rg; x.beginPath(); x.arc(W/2,ay,ar*1.9,0,7); x.fill();
   x.beginPath(); x.arc(W/2,ay,ar+9,0,7); x.fillStyle=grad(W/2-ar,W/2+ar); x.fill(); x.beginPath(); x.arc(W/2,ay,ar+3,0,7); x.fillStyle="#0b0a1f"; x.fill();
-  drawAvatar(x,c.full,W/2,ay,ar);
+  let phOk=false; if(c.photo){ try{ const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=c.photo; }); x.save(); x.beginPath(); x.arc(W/2,ay,ar,0,7); x.clip(); x.drawImage(im,W/2-ar,ay-ar,2*ar,2*ar); x.restore(); phOk=true; }catch(e){} }
+  if(!phOk) drawAvatar(x,c.full,W/2,ay,ar);
   fs=fitFont(x,c.full,800,64,F,900); x.font=`800 ${fs}px ${F}`; x.fillStyle="#f1efff"; x.fillText(c.full,W/2,616);
   x.font=`800 28px ${F}`; const rk=(c.star?"★ ":"")+c.rank, rw=x.measureText(rk).width+64; rrPath(x,W/2-rw/2,644,rw,56,28); x.fillStyle=grad(W/2-rw/2,W/2+rw/2); x.fill(); x.fillStyle="#ffffff"; x.fillText(rk,W/2,682);
   let yy=748; if(c.star){ x.fillStyle="#fcd34d"; x.font=`700 24px ${B}`; x.fillText("Mayor XP de la sesión",W/2,yy); yy+=40; } else yy+=6;
@@ -329,15 +334,39 @@ function startStudent(){ bindCert();
     const b=document.createElement("b"); b.textContent=(m.q?"Pregunta · ":"")+lvClean(m.name,40); d.append(b,document.createTextNode(lvClean(m.text,200)));
     const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(atB) box.scrollTop=box.scrollHeight;
     if(LV_CTL){ const rb=$("rMsgs"); if(rb.querySelector(".hint")) rb.innerHTML=""; const c2=d.cloneNode(true); rb.appendChild(c2); while(rb.children.length>80) rb.firstChild.remove(); rb.scrollTop=rb.scrollHeight; if(m.q){ try{ navigator.vibrate&&navigator.vibrate(80); }catch(e){} } } }
-  let myAns=null, myWords=null;
+  let myAns=null, myWords=null, myPhoto=null, pendPhoto=null, usePhoto=true;
+  async function makePhoto(file){ const url=URL.createObjectURL(file);
+    try{ const im=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=url; });
+      const sd=Math.min(im.naturalWidth,im.naturalHeight), sx=(im.naturalWidth-sd)/2, sy=(im.naturalHeight-sd)/2;
+      for(const size of [224,192,160,128]){ const cv=document.createElement("canvas"); cv.width=cv.height=size; cv.getContext("2d").drawImage(im,sx,sy,sd,sd,0,0,size,size);
+        for(const q of [.72,.6,.5,.42,.34]){ const d=cv.toDataURL("image/jpeg",q); if(d.length<=13500) return d; } }
+      return null; } catch(e){ return null; } finally{ URL.revokeObjectURL(url); } }
   function renderPoll(){ const c=$("sPoll"), P=S&&S.poll; if(!P){ c.hidden=true; return; }
     if(myVote&&myVote.pid!==P.id) myVote=null; if(myAns&&myAns.pid!==P.id) myAns=null; if(myWords&&myWords.pid!==P.id) myWords=null;
     const wkeep=[...document.querySelectorAll(".swd")].some(i=>i===document.activeElement)?[...document.querySelectorAll(".swd")].map(i=>i.value):null;
     const keep=document.activeElement&&document.activeElement.id==="sAnsIn"?$("sAnsIn").value:null;
     c.hidden=false; c.innerHTML="";
-    const tg=document.createElement("small"); tg.className="sptag"; tg.textContent=P.kind==="nube"?"Nube de palabras":P.kind==="ab"?"Pregunta abierta":P.quiz?"Pregunta":"Encuesta"; c.appendChild(tg);
+    const tg=document.createElement("small"); tg.className="sptag"; tg.textContent=P.kind==="foto"?"Foto de la clase":P.kind==="nube"?"Nube de palabras":P.kind==="ab"?"Pregunta abierta":P.quiz?"Pregunta":"Encuesta"; c.appendChild(tg);
     const h=document.createElement("h2"); h.textContent=lvClean(P.q,200); c.appendChild(h);
     const n=document.createElement("p"); n.className="hint"; n.style.marginTop="8px";
+    if(P.kind==="foto"){
+      const sent=myPhoto&&myPhoto.pid===P.id;
+      if(P.open){ const w=document.createElement("div"); w.className="sphoto";
+        const cam=document.createElement("input"); cam.type="file"; cam.accept="image/*"; cam.setAttribute("capture","user"); cam.hidden=true;
+        cam.onchange=async()=>{ const f=cam.files&&cam.files[0]; if(!f) return; sToast("Preparando tu foto…"); const d=await makePhoto(f); if(!d){ sToast("No se pudo usar esa foto"); return; } pendPhoto=d; renderPoll(); };
+        const shown=pendPhoto||(sent?myPhoto.img:null);
+        if(shown){ const im=document.createElement("img"); im.src=shown; im.alt="Tu foto"; w.appendChild(im); }
+        const row=document.createElement("div"); row.className="controls";
+        const take=document.createElement("button"); take.type="button"; take.className="b"+(shown?"":" pick"); take.textContent=shown?"Tomar otra":"📷 Tomar mi foto"; take.onclick=()=>cam.click(); row.appendChild(take);
+        if(pendPhoto){ const go=document.createElement("button"); go.type="button"; go.className="b pick"; go.textContent="Enviar a la pantalla";
+          go.onclick=()=>{ if(send("photo",{pid:P.id,img:pendPhoto})){ myPhoto={pid:P.id,img:pendPhoto}; pendPhoto=null; sToast("¡Tu foto está en el collage!"); $("sAv").innerHTML=""; const a=document.createElement("img"); a.src=myPhoto.img; a.alt=""; a.style.cssText="width:100%;height:100%;object-fit:cover"; $("sAv").appendChild(a); renderPoll(); } else sToast("Sin conexión"); };
+          row.appendChild(go); }
+        w.append(cam,row);
+        const lb=document.createElement("label"); lb.className="sphchk"; const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=usePhoto; cb.onchange=()=>{ usePhoto=cb.checked; }; lb.append(cb,document.createTextNode(" Usar también en mi certificado")); w.appendChild(lb);
+        c.appendChild(w);
+        n.textContent=sent&&!pendPhoto?"✓ Tu foto está en el collage del profesor. Puedes cambiarla mientras siga abierto.":"Es voluntario. Tu foto solo se ve en la pantalla del profesor durante la clase; no se guarda en ningún servidor."; }
+      else n.textContent=sent?"Las fotos se cerraron. ¡Gracias por participar!":"Las fotos se cerraron.";
+      c.appendChild(n); return; }
     if(P.kind==="nube"){ const mx=Math.min(3,Math.max(1,+P.max||1));
       if(P.open){ const f=document.createElement("form"); f.className="swords";
         for(let i=0;i<mx;i++){ const inp=document.createElement("input"); inp.className="swd"; inp.maxLength=24; inp.autocomplete="off"; inp.autocapitalize="none"; inp.enterKeyHint="send";
@@ -398,7 +427,7 @@ function startStudent(){ bindCert();
     else if(m.t==="react"&&d){ if(d.f===myFull||!EMO.includes(d.e)) return; makeFly($("sFx"),d.e,lvClean(d.name,30)); }
     else if(m.t==="cert"&&d&&d.full===myFull){ try{ navigator.vibrate&&navigator.vibrate([120,60,120,60,240]); }catch(e){} tone(784,.15,.12,"triangle"); tone(1046,.2,.12,"triangle",.12); tone(1568,.3,.12,"triangle",.26);
       showCert({title:lvClean(d.title,60),msg:lvClean(d.msg,140),firma:lvClean(d.firma,60),course:lvClean(d.course,90),date:lvClean(d.date,40),full:myFull,lvl:+d.lvl||1,xpDay:+d.xpDay||0,ok:+d.ok||0,resp:+d.resp||0,
-        logros:Array.isArray(d.logros)?d.logros.map(t=>lvClean(t,30)).slice(0,3):[],rank:lvClean(d.rank,40),star:!!d.star}); }
+        logros:Array.isArray(d.logros)?d.logros.map(t=>lvClean(t,30)).slice(0,3):[],rank:lvClean(d.rank,40),star:!!d.star,photo:usePhoto&&myPhoto?myPhoto.img:null}); }
     else if(m.t==="handdown"){ hand=false; updHand(); sToast("El profesor te dio la palabra"); }
     else if(m.t==="bye") st("El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.");
   }
