@@ -127,6 +127,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .sshh[hidden]{display:none}.sshh span{font-size:min(48vw,40vh);line-height:1;animation:shhPop .7s cubic-bezier(.2,1.6,.4,1) both,shhPulse 2.4s .7s ease-in-out infinite}
 .sshh b{font:800 28px var(--display);color:#fff}.sshh small{color:rgba(255,255,255,.75);font-size:15px}
 @keyframes shhBg{from{opacity:0}}@keyframes shhPop{from{transform:scale(.2) rotate(-20deg);opacity:0}}@keyframes shhPulse{50%{transform:scale(1.07) rotate(-3deg)}}
+.rqx{width:100%;min-height:54px;font-size:16px!important;border-color:rgba(255,79,163,.5)!important}
+.rrclose{width:100%;min-height:52px;font-size:16px!important}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -150,6 +152,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard rres" id="rRes" hidden></div>
     <div class="rnav" id="rNav"><button class="b" id="rPrev" type="button" aria-label="Diapositiva anterior">◀<small>Anterior</small></button><button class="b pick" id="rNext" type="button" aria-label="Diapositiva siguiente">▶<small>Siguiente</small></button></div>
     <button class="b rq" id="rQ" type="button">Lanzar pregunta</button>
+    <button class="b rqx" id="rQX" type="button" hidden>✕ Quitar la pregunta de la pantalla</button>
     <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
     <button class="b rshh" id="rShh" type="button">🤫 Pedir silencio</button>
     <div class="scard rdir" id="rDirCard" hidden><h2>¿Quién participa?</h2>
@@ -485,7 +488,8 @@ function startStudent(){ bindCert();
         NT.forEach(([k,l])=>{ const b=document.createElement("button"); b.type="button"; b.className="rrtag"+(k==="obs"?" on":""); b.dataset.k=k; b.textContent=l; b.onclick=()=>{ rDraft[full].tag=k; tg.querySelectorAll(".rrtag").forEach(x=>x.classList.toggle("on",x===b)); }; tg.appendChild(b); });
         nb.onclick=()=>{ nw.hidden=!nw.hidden; if(!nw.hidden) ta.focus(); };
         nw.querySelector(".b.pick").onclick=()=>{ const txt=ta.value.trim(); if(!txt){ ta.focus(); return; } if(send("remote",{tok:LV_CTL,cmd:"note",full,tag:rDraft[full].tag,txt})){ ta.value=""; nw.hidden=true; sToast("Nota guardada"); } else sToast("Sin conexión"); };
-        box.appendChild(w); }); }
+        box.appendChild(w); });
+      const cx=document.createElement("button"); cx.type="button"; cx.className="b rrclose"; cx.textContent="✕ Cerrar resultado"; cx.onclick=()=>{ cmd("pick"); }; box.appendChild(cx); }
     R.people.forEach(p=>{ const w=[...box.querySelectorAll(".rrp")].find(x=>x.dataset.full===p.full); if(!w) return;
       w.querySelector(".rrmeta").textContent=`Nv ${+p.lvl||1} · ${+p.xp||0} XP${p.notes?` · ${+p.notes} ${+p.notes===1?"nota":"notas"}`:""}`;
       const aw=w.querySelector(".rraw");
@@ -493,6 +497,7 @@ function startStudent(){ bindCert();
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
   function rRender(d){ rResult(d.result); $("sPick").hidden=true; $("sMain").hidden=true; $("rView").hidden=false; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
     $("rSlide").textContent=+d.total?`${+d.cur} / ${+d.total}`:"Sin diapositivas"; $("rInfo").textContent=`${+d.conn||0} ${+d.conn===1?"alumno conectado":"alumnos conectados"}`;
+    $("rQX").hidden=!d.qclear;
     const q=d.q||{}; $("rQ").textContent=lvClean(q.label,60)||"Pregunta"; $("rQ").disabled=!!q.dis;
     $("rPick").textContent=d.rolling?"Eligiendo…":d.ov?"Cerrar resultado":"Elegir al azar"; $("rPick").disabled=!!d.rolling||(!d.ov&&!d.pick);
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
@@ -515,7 +520,7 @@ function startStudent(){ bindCert();
   $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(b=>b.onclick=()=>{ rOrig=b.dataset.o; $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(x=>x.classList.toggle("on",x===b)); });
   const cmd=c=>{ if(!send("remote",{tok:LV_CTL,cmd:c})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } };
   if(LV_CTL){ document.title="Control remoto · Aula Activa"; $("sTitle").textContent="Control remoto";
-    $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black"); $("rShh").onclick=()=>cmd("shh");
+    $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black"); $("rShh").onclick=()=>cmd("shh"); $("rQX").onclick=()=>cmd("qclear");
     let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
     nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
