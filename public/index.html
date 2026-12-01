@@ -186,9 +186,11 @@ function RelayPeer(id,opts){
       sock.onmessage=async ev=>{ if(sock!==ws||ev.data==="pong") return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
         if(m.sys==="challenge"){ try{ const r=await signer(m.n,id); sock.send(JSON.stringify({sys:"auth",pub:r.pub,sig:r.sig})); }catch(e){ P.emit("error",{type:"invalid-key"}); } return; }
         if(m.sys==="ok"){ P.disconnected=false; keepAlive(sock); P.emit("open",id); return; }
-        if(m.sys==="join"){ if(conns.has(m.cid)) return; const c=mkConn(m.cid); conns.set(m.cid,c); P.emit("connection",c); setTimeout(()=>{ if(conns.get(m.cid)===c){ c.open=true; c.emit("open"); } },0); return; }
+        if(m.sys==="join"){ if(conns.has(m.cid)) return; const c=mkConn(m.cid); conns.set(m.cid,c); P.emit("connection",c); c.open=true; c.emit("open"); return; }
         if(m.sys==="leave"){ const c=conns.get(m.cid); if(c){ conns.delete(m.cid); c.open=false; c.emit("close"); } return; }
-        if(m.from){ const c=conns.get(m.from); if(c&&c.open) c.emit("data",m.m); } };
+        if(m.from){ let c=conns.get(m.from);
+          if(!c){ c=mkConn(m.from); conns.set(m.from,c); P.emit("connection",c); c.open=true; c.emit("open"); }
+          if(c.open) c.emit("data",m.m); } };
       sock.onclose=ev=>{ if(sock!==ws) return; clearInterval(pingT); dropAll(); if(closedByUs||P.destroyed) return;
         if(ev.code===4001){ P.destroyed=true; P.emit("error",{type:"unavailable-id"}); return; }
         if(ev.code===4003){ P.destroyed=true; P.emit("error",{type:"invalid-key"}); return; }
