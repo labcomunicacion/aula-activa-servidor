@@ -95,13 +95,33 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rnav .b{min-height:32vh;font-size:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px}
 .rnav .b small{font:700 15px var(--body)}
 .rq{width:100%;min-height:58px;font-size:17px!important;background:var(--grad2)!important;border:0!important;color:#fff!important}
-.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rgrid .b{min-height:58px;font-size:14px}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rgrid .b{min-height:58px;font-size:14px}
 .rgrid .b.on{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
 #rView{display:flex;flex-direction:column;gap:12px}
 .sphoto{display:flex;flex-direction:column;align-items:center;gap:10px}
 .sphoto img{width:min(70vw,240px);aspect-ratio:1;object-fit:cover;border-radius:16px;border:6px solid #fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.7);transform:rotate(-2deg)}
 .sphoto .controls{width:100%}
 .sphchk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.sphchk input{width:20px;height:20px;accent-color:#8b5cf6}
+#rRes:not([hidden]) + .rnav .b{min-height:12vh;font-size:30px;flex-direction:row;gap:10px}
+.rres{display:flex;flex-direction:column;gap:12px;border-color:rgba(255,79,163,.45)!important;background:linear-gradient(160deg,rgba(255,79,163,.16),rgba(139,92,246,.12))!important}
+.rrhead small{display:block;font:800 12px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--pink)}
+.rreto{margin:6px 0 0;font-weight:700;line-height:1.35}
+.rrp{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px dashed var(--edge)}.rrp:first-of-type{border-top:0;padding-top:0}
+.rrwho{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center}.rrwho .av{width:48px;height:48px}
+.rrwho b{display:block;font:800 18px/1.15 var(--display);overflow-wrap:anywhere}.rrmeta{color:var(--muted);font-size:13px}
+.rraw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rraw .b{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:8px 4px}
+.rraw em{font:800 22px var(--display);font-style:normal;color:var(--cyan)}.rraw small{font-size:11px;line-height:1.15;text-align:center}
+.rraw.done{display:block;color:var(--ok);font-weight:800;text-align:center;padding:10px;border-radius:12px;background:rgba(52,211,153,.12)}
+.rrnb{width:100%}
+.rrnote{display:flex;flex-direction:column;gap:8px}
+.rrtags{display:flex;gap:6px;flex-wrap:wrap}
+.rrtag{all:unset;cursor:pointer;font-size:13px;font-weight:700;padding:7px 12px;border-radius:99px;border:1px solid var(--edge);color:var(--muted)}
+.rrtag.on{background:var(--grad);color:#fff;border-color:transparent}.rrtag:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.rrnote textarea{width:100%;font:16px/1.4 var(--body);padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg);resize:vertical}
+.rdir{display:flex;flex-direction:column;gap:10px}.rdseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rdseg .rrtag{text-align:center;padding:11px 8px;font-size:15px}
+#rDirQ{width:100%;box-sizing:border-box;font:16px var(--body);padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg)}
+#rDirList .off{opacity:.45}#rDirList small{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -122,9 +142,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   </div>
   <div id="rView" hidden>
     <div class="scard rnow"><small>Diapositiva</small><b id="rSlide">–</b><span id="rInfo"></span></div>
+    <div class="scard rres" id="rRes" hidden></div>
     <div class="rnav" id="rNav"><button class="b" id="rPrev" type="button" aria-label="Diapositiva anterior">◀<small>Anterior</small></button><button class="b pick" id="rNext" type="button" aria-label="Diapositiva siguiente">▶<small>Siguiente</small></button></div>
     <button class="b rq" id="rQ" type="button">Lanzar pregunta</button>
-    <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
+    <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
+    <div class="scard rdir" id="rDirCard" hidden><h2>¿Quién participa?</h2>
+      <div class="rdseg" role="group" aria-label="Cómo salió"><button type="button" class="rrtag on" data-o="doc">👉 Lo elegí yo</button><button type="button" class="rrtag" data-o="vol">🙋 Voluntario</button></div>
+      <input id="rDirQ" placeholder="Busca por nombre" autocomplete="off" aria-label="Buscar alumno"><ul class="sroster" id="rDirList"></ul>
+      <button class="b ghost" id="rDirX" type="button">Cancelar</button></div>
     <div class="scard" id="rHandsCard" hidden><h2>✋ Manos levantadas</h2><p id="rHands"></p></div>
     <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
@@ -408,6 +433,7 @@ function startStudent(){ bindCert();
     if(m.t==="hi"&&d&&LV_CTL){ if(d.title) $("sTitle").textContent=lvClean(d.title,90); send("remote",{tok:LV_CTL,cmd:"hi"}); return; }
     if(m.t==="rstate"&&d&&LV_CTL){ rRender(d); return; }
     if(m.t==="rdenied"&&LV_CTL){ $("rView").hidden=true; $("sTitle").textContent="Control remoto"; st("⚠ Este control ya no es válido. En tu computadora abre «Control remoto» y escanea el código nuevo."); return; }
+    if(m.t==="rack"&&LV_CTL){ if(d&&!d.ok) sToast(d.cmd==="award"?"Ese premio ya no está disponible":d.cmd==="direct"?"Espera a que termine el sorteo":"No se pudo guardar la nota"); return; }
     if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
       if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
@@ -430,18 +456,54 @@ function startStudent(){ bindCert();
     else if(m.t==="cert"&&d&&d.full===myFull){ try{ navigator.vibrate&&navigator.vibrate([120,60,120,60,240]); }catch(e){} tone(784,.15,.12,"triangle"); tone(1046,.2,.12,"triangle",.12); tone(1568,.3,.12,"triangle",.26);
       showCert({title:lvClean(d.title,60),msg:lvClean(d.msg,140),firma:lvClean(d.firma,60),course:lvClean(d.course,90),date:lvClean(d.date,40),full:myFull,lvl:+d.lvl||1,xpDay:+d.xpDay||0,ok:+d.ok||0,resp:+d.resp||0,
         logros:Array.isArray(d.logros)?d.logros.map(t=>lvClean(t,30)).slice(0,3):[],rank:lvClean(d.rank,40),star:!!d.star,photo:usePhoto&&myPhoto?myPhoto.img:null}); }
+    else if(m.t==="rack"&&LV_CTL&&d){ if(!d.ok) sToast(d.cmd==="award"?"Ese premio ya no está disponible":"No se pudo guardar la nota"); }
     else if(m.t==="handdown"){ hand=false; updHand(); sToast("El profesor te dio la palabra"); }
     else if(m.t==="bye") st("El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.");
   }
-  function rRender(d){ $("sPick").hidden=true; $("sMain").hidden=true; $("rView").hidden=false; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
+  let rPickId="", rDraft={};
+  const AWD=[[1,"Participó"],[3,"Buena respuesta"],[5,"Excelente"]], NT=[["obs","Observación"],["pos","Positivo"],["mej","A mejorar"]];
+  function rResult(R){ const box=$("rRes");
+    if(!R||!Array.isArray(R.people)||!R.people.length){ box.hidden=true; box.innerHTML=""; rPickId=""; return; }
+    box.hidden=false;
+    if(R.id!==rPickId){ rPickId=R.id; rDraft={}; box.innerHTML="";
+      const h=document.createElement("div"); h.className="rrhead"; const t=document.createElement("small"); t.textContent=lvClean(R.tag,40); h.appendChild(t);
+      if(R.reto){ const rt=document.createElement("p"); rt.className="rreto"; rt.textContent=lvClean(R.reto,240); h.appendChild(rt); } box.appendChild(h);
+      R.people.forEach(p=>{ const full=lvClean(p.full,140), w=document.createElement("div"); w.className="rrp"; w.dataset.full=full;
+        w.innerHTML=`<div class="rrwho"><span class="av"></span><div><b></b><span class="rrmeta"></span></div></div><div class="rraw"></div><button class="b ghost rrnb" type="button">📝 Escribir nota</button><div class="rrnote" hidden><div class="rrtags"></div><textarea rows="3" maxlength="1000" placeholder="Observación sobre su participación…"></textarea><button class="b pick" type="button">Guardar nota</button></div>`;
+        w.querySelector(".av").innerHTML=avatar(full); w.querySelector("b").textContent=full;
+        const aw=w.querySelector(".rraw"); AWD.forEach(([pt,lb])=>{ const b=document.createElement("button"); b.type="button"; b.className="b"; b.dataset.pts=pt; b.innerHTML=`<em>+${pt}</em><small></small>`; b.querySelector("small").textContent=lb;
+          b.onclick=()=>{ if(send("remote",{tok:LV_CTL,cmd:"award",full,pts:pt})){ aw.querySelectorAll("button").forEach(x=>x.disabled=true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} } else sToast("Sin conexión"); }; aw.appendChild(b); });
+        const nb=w.querySelector(".rrnb"), nw=w.querySelector(".rrnote"), ta=nw.querySelector("textarea"), tg=nw.querySelector(".rrtags"); rDraft[full]={tag:"obs"};
+        NT.forEach(([k,l])=>{ const b=document.createElement("button"); b.type="button"; b.className="rrtag"+(k==="obs"?" on":""); b.dataset.k=k; b.textContent=l; b.onclick=()=>{ rDraft[full].tag=k; tg.querySelectorAll(".rrtag").forEach(x=>x.classList.toggle("on",x===b)); }; tg.appendChild(b); });
+        nb.onclick=()=>{ nw.hidden=!nw.hidden; if(!nw.hidden) ta.focus(); };
+        nw.querySelector(".b.pick").onclick=()=>{ const txt=ta.value.trim(); if(!txt){ ta.focus(); return; } if(send("remote",{tok:LV_CTL,cmd:"note",full,tag:rDraft[full].tag,txt})){ ta.value=""; nw.hidden=true; sToast("Nota guardada"); } else sToast("Sin conexión"); };
+        box.appendChild(w); }); }
+    R.people.forEach(p=>{ const w=[...box.querySelectorAll(".rrp")].find(x=>x.dataset.full===p.full); if(!w) return;
+      w.querySelector(".rrmeta").textContent=`Nv ${+p.lvl||1} · ${+p.xp||0} XP${p.notes?` · ${+p.notes} ${+p.notes===1?"nota":"notas"}`:""}`;
+      const aw=w.querySelector(".rraw");
+      if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
+      else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
+  function rRender(d){ rResult(d.result); $("sPick").hidden=true; $("sMain").hidden=true; $("rView").hidden=false; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
     $("rSlide").textContent=+d.total?`${+d.cur} / ${+d.total}`:"Sin diapositivas"; $("rInfo").textContent=`${+d.conn||0} ${+d.conn===1?"alumno conectado":"alumnos conectados"}`;
     const q=d.q||{}; $("rQ").textContent=lvClean(q.label,60)||"Pregunta"; $("rQ").disabled=!!q.dis;
     $("rPick").textContent=d.rolling?"Eligiendo…":d.ov?"Cerrar resultado":"Elegir al azar"; $("rPick").disabled=!!d.rolling||(!d.ov&&!d.pick);
+    rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
     const hs=Array.isArray(d.hands)?d.hands.map(h=>lvClean(h,30)):[]; $("rHandsCard").hidden=!hs.length; $("rHands").textContent=hs.join(", ");
     if(hs.length>(rRender._h||0)){ try{ navigator.vibrate&&navigator.vibrate([60,40,60]); }catch(e){} } rRender._h=hs.length;
     st("✓ Control remoto conectado a tu clase."); }
+  let rRoster=[], rOrig="doc";
+  function rDirList(){ const q=$("rDirQ").value.trim().toLowerCase(), ul=$("rDirList"); ul.innerHTML="";
+    rRoster.forEach(([f,ab])=>{ const full=lvClean(f,140); if(q&&!full.toLowerCase().includes(q)) return; const li=document.createElement("li"), b=document.createElement("button"); b.type="button";
+      b.innerHTML='<span class="av"></span><span><b></b><small></small></span>'; b.querySelector(".av").innerHTML=avatar(full); b.querySelector("b").textContent=full; b.querySelector("small").textContent=ab?"Marcado ausente":"";
+      if(ab) b.classList.add("off"); b.onclick=()=>{ if(send("remote",{tok:LV_CTL,cmd:"direct",full,orig:rOrig})){ $("rDirCard").hidden=true; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} } else sToast("Sin conexión"); };
+      li.appendChild(b); ul.appendChild(li); });
+    if(!ul.children.length) ul.innerHTML='<li class="hint">No hay alumnos con ese nombre.</li>'; }
+  $("rDir").onclick=()=>{ const c=$("rDirCard"); c.hidden=!c.hidden; if(!c.hidden){ $("rDirQ").value=""; rDirList(); c.scrollIntoView({block:"start",behavior:"smooth"}); } };
+  $("rDirX").onclick=()=>{ $("rDirCard").hidden=true; };
+  $("rDirQ").oninput=rDirList;
+  $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(b=>b.onclick=()=>{ rOrig=b.dataset.o; $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(x=>x.classList.toggle("on",x===b)); });
   const cmd=c=>{ if(!send("remote",{tok:LV_CTL,cmd:c})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } };
   if(LV_CTL){ document.title="Control remoto · Aula Activa"; $("sTitle").textContent="Control remoto";
     $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black");
