@@ -122,6 +122,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rdir{display:flex;flex-direction:column;gap:10px}.rdseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rdseg .rrtag{text-align:center;padding:11px 8px;font-size:15px}
 #rDirQ{width:100%;box-sizing:border-box;font:16px var(--body);padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg)}
 #rDirList .off{opacity:.45}#rDirList small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.rshh{width:100%;min-height:56px;font-size:17px!important}.rshh.on{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
+.sshh{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 42%,rgba(139,92,246,.6),rgba(8,9,20,.95) 65%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:shhBg .4s ease both}
+.sshh[hidden]{display:none}.sshh span{font-size:min(48vw,40vh);line-height:1;animation:shhPop .7s cubic-bezier(.2,1.6,.4,1) both,shhPulse 2.4s .7s ease-in-out infinite}
+.sshh b{font:800 28px var(--display);color:#fff}.sshh small{color:rgba(255,255,255,.75);font-size:15px}
+@keyframes shhBg{from{opacity:0}}@keyframes shhPop{from{transform:scale(.2) rotate(-20deg);opacity:0}}@keyframes shhPulse{50%{transform:scale(1.07) rotate(-3deg)}}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -146,6 +151,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="rnav" id="rNav"><button class="b" id="rPrev" type="button" aria-label="Diapositiva anterior">◀<small>Anterior</small></button><button class="b pick" id="rNext" type="button" aria-label="Diapositiva siguiente">▶<small>Siguiente</small></button></div>
     <button class="b rq" id="rQ" type="button">Lanzar pregunta</button>
     <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
+    <button class="b rshh" id="rShh" type="button">🤫 Pedir silencio</button>
     <div class="scard rdir" id="rDirCard" hidden><h2>¿Quién participa?</h2>
       <div class="rdseg" role="group" aria-label="Cómo salió"><button type="button" class="rrtag on" data-o="doc">👉 Lo elegí yo</button><button type="button" class="rrtag" data-o="vol">🙋 Voluntario</button></div>
       <input id="rDirQ" placeholder="Busca por nombre" autocomplete="off" aria-label="Buscar alumno"><ul class="sroster" id="rDirList"></ul>
@@ -156,6 +162,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales.</p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
+<div class="sshh" id="sShh" hidden role="status"><span aria-hidden="true">🤫</span><b>Silencio, por favor</b><small>El profesor pide silencio a la sala</small></div>
 <div class="certov" id="certOv" hidden role="dialog" aria-label="Tu certificado"><p class="hint" id="certMsg"></p><img id="certImg" alt="Tu certificado de participación"><div class="certacts"><button class="b pick" id="certDl" type="button">Descargar</button><button class="b pick" id="certShare" type="button" hidden>Compartir</button><button class="b" id="certClose" type="button">Cerrar</button></div></div>
 <div id="intro" hidden></div><div id="app" hidden></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -434,6 +441,7 @@ function startStudent(){ bindCert();
     if(m.t==="rstate"&&d&&LV_CTL){ rRender(d); return; }
     if(m.t==="rdenied"&&LV_CTL){ $("rView").hidden=true; $("sTitle").textContent="Control remoto"; st("⚠ Este control ya no es válido. En tu computadora abre «Control remoto» y escanea el código nuevo."); return; }
     if(m.t==="rack"&&LV_CTL){ if(d&&!d.ok) sToast(d.cmd==="award"?"Ese premio ya no está disponible":d.cmd==="direct"?"Espera a que termine el sorteo":"No se pudo guardar la nota"); return; }
+    if(m.t==="shh"&&!LV_CTL){ const on=!!(d&&d.on); $("sShh").hidden=!on; if(on){ try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){} } return; }
     if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
       if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
@@ -488,6 +496,7 @@ function startStudent(){ bindCert();
     const q=d.q||{}; $("rQ").textContent=lvClean(q.label,60)||"Pregunta"; $("rQ").disabled=!!q.dis;
     $("rPick").textContent=d.rolling?"Eligiendo…":d.ov?"Cerrar resultado":"Elegir al azar"; $("rPick").disabled=!!d.rolling||(!d.ov&&!d.pick);
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
+    $("rShh").textContent=d.shh?"🤫 Quitar silencio":"🤫 Pedir silencio"; $("rShh").classList.toggle("on",!!d.shh);
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
     const hs=Array.isArray(d.hands)?d.hands.map(h=>lvClean(h,30)):[]; $("rHandsCard").hidden=!hs.length; $("rHands").textContent=hs.join(", ");
@@ -506,7 +515,7 @@ function startStudent(){ bindCert();
   $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(b=>b.onclick=()=>{ rOrig=b.dataset.o; $("rDirCard").querySelectorAll(".rdseg .rrtag").forEach(x=>x.classList.toggle("on",x===b)); });
   const cmd=c=>{ if(!send("remote",{tok:LV_CTL,cmd:c})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } };
   if(LV_CTL){ document.title="Control remoto · Aula Activa"; $("sTitle").textContent="Control remoto";
-    $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black");
+    $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black"); $("rShh").onclick=()=>cmd("shh");
     let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
     nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
