@@ -144,6 +144,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .slbopts button[disabled]{cursor:default}.slbfb{font-weight:700;font-size:15px;min-height:1.3em}
 .slbdone{text-align:center;padding:6px 0}.slbdone b{display:block;font-size:40px;line-height:1.1}.slbdone span{color:var(--muted)}
 .rstart{width:100%;min-height:64px;font-size:19px!important}
+.rmk{display:flex;flex-direction:column;gap:10px}.rmk h2{margin:0}#rMkOff{display:flex;flex-direction:column;gap:8px}#rMkOn{display:flex;flex-direction:column;gap:8px}#rMkOn[hidden],#rMkOff[hidden]{display:none}
+#rMkIn{width:100%;box-sizing:border-box;font:16px var(--body);padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg)}
+.rmklive{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:15px;line-height:1.4}.rmklive i{width:10px;height:10px;border-radius:50%;background:#22d3ee;margin-top:6px;flex:none;animation:slbP 1.6s infinite}
+#rMkEnd{min-height:58px;font-size:17px!important}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -172,6 +176,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <button class="b go rstart" id="rStart" type="button" hidden>▶ Empezar clase</button>
     <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
     <button class="b rshh" id="rShh" type="button">🤫 Pedir silencio</button>
+    <div class="scard rmk" id="rMk"><h2>📌 Pregunta en voz alta</h2>
+      <div id="rMkOff"><input id="rMkIn" maxlength="200" placeholder="¿Qué preguntaste? (opcional)" autocomplete="off" aria-label="Pregunta que hiciste en voz alta"><button class="b pick" id="rMkGo" type="button">▶ Iniciar respuestas en el chat</button><p class="hint">Marca dónde empiezan las respuestas en el chat. Si escribes la pregunta, también la verán los alumnos.</p></div>
+      <div id="rMkOn" hidden><p class="rmklive"><i></i><span></span></p><button class="b go" id="rMkEnd" type="button">■ Terminar respuestas</button></div></div>
     <div class="scard rdir" id="rDirCard" hidden><h2>¿Quién participa?</h2>
       <div class="rdseg" role="group" aria-label="Cómo salió"><button type="button" class="rrtag on" data-o="doc">👉 Lo elegí yo</button><button type="button" class="rrtag" data-o="vol">🙋 Voluntario</button></div>
       <input id="rDirQ" placeholder="Busca por nombre" autocomplete="off" aria-label="Buscar alumno"><ul class="sroster" id="rDirList"></ul>
@@ -180,7 +187,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
   <div class="scard rupd" id="rUpd" hidden></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.02</span></p>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.03</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="sshh" id="sShh" hidden role="status"><span aria-hidden="true">🤫</span><b>Silencio, por favor</b><small>El profesor pide silencio a la sala</small></div>
@@ -536,7 +543,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.02";
+  const AA_VER="2026.12.03";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -549,6 +556,7 @@ function startStudent(){ bindCert();
     $("rPick").textContent=d.rolling?"Eligiendo…":d.ov?"Cerrar resultado":"Elegir al azar"; $("rPick").disabled=!!d.rolling||(!d.ov&&!d.pick);
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
     $("rStart").hidden=!d.lobby; $("rStart").textContent=d.lobby?`▶ Empezar clase · ${+d.lbn||0}${d.lbof?" de "+(+d.lbof):""} conectados`:"▶ Empezar clase";
+    $("rMkOff").hidden=!!d.chq; $("rMkOn").hidden=!d.chq; if(d.chq) $("rMkOn").querySelector("span").textContent=`Respuestas a la pregunta oral ${+d.chq.n||1}${d.chq.q?": «"+lvClean(d.chq.q,200)+"»":""} · ${+d.chq.c||0} ${+d.chq.c===1?"mensaje":"mensajes"}`;
     $("rShh").textContent=d.shh?"🤫 Quitar silencio":"🤫 Pedir silencio"; $("rShh").classList.toggle("on",!!d.shh);
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
@@ -569,6 +577,9 @@ function startStudent(){ bindCert();
   const cmd=c=>{ if(!send("remote",{tok:LV_CTL,cmd:c})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } };
   if(LV_CTL){ document.title="Control remoto · Aula Activa"; $("sTitle").textContent="Control remoto";
     $("rPrev").onclick=()=>cmd("prev"); $("rNext").onclick=()=>cmd("next"); $("rQ").onclick=()=>cmd("q"); $("rPick").onclick=()=>cmd("pick"); $("rQr").onclick=()=>cmd("qr"); $("rBlack").onclick=()=>cmd("black"); $("rShh").onclick=()=>cmd("shh"); $("rQX").onclick=()=>cmd("qclear"); $("rStart").onclick=()=>cmd("start");
+  $("rMkGo").onclick=()=>{ if(send("remote",{tok:LV_CTL,cmd:"mkstart",q:$("rMkIn").value.trim().slice(0,200)})){ $("rMkIn").value=""; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} } else sToast("Sin conexión"); };
+  $("rMkIn").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $("rMkGo").click(); } };
+  $("rMkEnd").onclick=()=>cmd("mkend");
     let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
     nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
