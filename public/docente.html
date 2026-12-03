@@ -3627,7 +3627,7 @@ let CHQ=null;
 const _lvAddMsgS=lvAddMsg;
 lvAddMsg=function(m){ _lvAddMsgS(m); if(!m||m.sys||!m.text) return;
   const D=vivoDay(todayKey()), C=D.chat||(D.chat=[]), e={t:Date.now(),n:String(m.name||""),f:m.full||"",x:String(m.text).slice(0,300)};
-  if(m.q) e.q=1; if(!m.full&&m.name==="Profesor") e.p=1; if(CHQ) e.b=CHQ.id; if(m.sig){ if(m.sig.pg) e.pg=m.sig.pg; if(m.sig.fx!=null) e.fx=m.sig.fx; } C.push(e); if(C.length>1500) C.shift(); saveVivo();
+  if(m.q) e.q=1; if(!m.full&&m.name==="Profesor") e.p=1; if(CHQ) e.b=CHQ.id; C.push(e); if(C.length>1500) C.shift(); saveVivo();
   const li=$("lvMsgs").lastElementChild, hide=li&&[...li.querySelectorAll(".lmacts button")].find(b=>b.textContent==="Ocultar");
   if(hide) hide.addEventListener("click",()=>{ e.h=1; saveVivo(); }); };
 const _loadClassV=loadClass; loadClass=function(){ _loadClassV(); VIVO=null; };
@@ -3648,7 +3648,7 @@ function sessionData(d){
       if(p<0) r.corr+=p; else if(dd.startsWith("En vivo")){ r.vivo+=p; if(/encuesta|respuesta abierta|nube/i.test(dd)&&!/buena/i.test(dd)) r.respH++; if(/correcta/i.test(dd)) r.okH++; }
       else if(dd&&dd!=="Exposición") r.retos+=p; else r.part+=p; }
     else if(h.k==="pick"){ r.picks++; if(h.d==="Voluntario") r.vol++; else if(h.d==="Docente") r.dir++; } else if(h.k==="ronda") r.rondas++; else if(h.k==="reto") r.retosN++; });
-  Object.entries(V.s||{}).forEach(([full,o])=>{ const r=R(full); r.resp=o.resp||0; r.ok=o.ok||0; r.chat=o.chat||0; r.q=o.q||0; r.react=o.react||0; r.sal=o.sal||0; r.salS=Math.round((o.salMs||0)/1000); r.peg=o.pegado||0; });
+  Object.entries(V.s||{}).forEach(([full,o])=>{ const r=R(full); r.resp=o.resp||0; r.ok=o.ok||0; r.chat=o.chat||0; r.q=o.q||0; r.react=o.react||0; r.sal=o.sal||0; r.salS=Math.round((o.salMs||0)/1000); });
   const att=ATT[d]||null;
   const list=[...rows.values()].filter(r=>students.some(s=>s.full===r.full)||r.xp||r.picks).map(r=>{ r.resp=Math.max(r.resp,r.respH); r.ok=Math.max(r.ok,r.okH);
     r.att=att?(att[r.full]||"p"):""; r.activo=r.xp>0||r.picks||r.rondas||r.retosN||r.resp||r.chat||r.q||r.react; return r; })
@@ -3658,7 +3658,7 @@ function sessionData(d){
   const textEv=ev.length?[]:H.filter(h=>h.k==="vivo"&&!/Certificados/.test(h.d||"")).map(h=>h.d);
   return {d,list,ev,textEv,att,certs,xp:list.reduce((a,r)=>a+Math.max(0,r.xp),0),activos:list.filter(r=>r.activo).length,
     pres:att?list.filter(r=>r.att==="p"||r.att==="t").length:null,tard:att?list.filter(r=>r.att==="t"):[],aus:att?list.filter(r=>r.att==="a"):[],
-    quizN:quiz.length,acierto:qn?Math.round(qok*100/qn):null,events:H,chat:(V.chat||[]).slice(),tr:(V.tr||[]).slice()};
+    quizN:quiz.length,acierto:qn?Math.round(qok*100/qn):null,events:H,chat:(V.chat||[]).slice()};
 }
 const fechaLarga=d=>{ const t=new Date(d+"T12:00").toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); return t.charAt(0).toUpperCase()+t.slice(1); };
 const fechaMin=d=>{ const t=fechaLarga(d); return t.charAt(0).toLowerCase()+t.slice(1); };
@@ -3722,11 +3722,9 @@ function buildSessionPDF(sd,light){
   const vols=sd.list.filter(r=>r.vol), dirs=sd.list.filter(r=>r.dir);
   if(vols.length) notes.push("Participaron como voluntarios: "+vols.map(r=>r.full+(r.vol>1?` (${r.vol} veces)`:"")).join(", "));
   if(dirs.length) notes.push("Elegidos directamente por el docente: "+dirs.map(r=>r.full+(r.dir>1?` (${r.dir} veces)`:"")).join(", "));
-  const peg=sd.list.filter(r=>r.peg); if(peg.length) notes.push("Textos pegados o escritos demasiado rápido (señal orientativa): "+peg.map(r=>`${r.full} (${r.peg})`).join(", "));
   const sal=sd.list.filter(r=>r.sal); if(sal.length) notes.push("Salieron de la app durante una pregunta: "+sal.map(r=>`${r.full} (${r.sal} ${r.sal===1?"vez":"veces"}, ${r.salS} s)`).join(", "));
   const chM=sd.chat.filter(c=>!c.m), chO=sd.chat.filter(c=>c.m==="ini").length;
   if(chM.length){ const cq=chM.filter(c=>c.q).length, ca=new Set(chM.filter(c=>c.f).map(c=>c.f)).size; notes.push(`Chat de la clase: ${chM.length} ${chM.length===1?"mensaje":"mensajes"}${cq?`, ${cq} ${cq===1?"pregunta":"preguntas"}`:""}, de ${ca} ${ca===1?"alumno":"alumnos"}${chO?`, ${chO} ${chO===1?"pregunta oral marcada":"preguntas orales marcadas"}`:""} (el chat completo va al final de este reporte)`); }
-  if(sd.tr&&sd.tr.length){ const nw=sd.tr.reduce((a,e)=>a+String(e.x).split(/\s+/).length,0); notes.push(`Transcripción de lo que dijo el docente: ${nw} palabras (está completa en el Excel, hoja «Transcripción», y en el archivo para IA .txt)`); }
   if(sd.certs) notes.push(`Certificados de participación entregados: ${sd.certs}`); if(sd.att==null) notes.push("No se registró asistencia para este día.");
   if(notes.length){ if(y+20>lim) y=head(course+" (continuación)",fl); kick("Participación y asistencia",M,y); y+=6;
     notes.forEach(n=>wrapW(n,8.5,false,CW).forEach(l=>{ if(y+14>lim) y=head(course+" (continuación)",fl); P.text(l,M,y+12,8.5,{color:T.fg}); y+=12; })); }
@@ -3760,7 +3758,7 @@ function buildSessionPDF(sd,light){
       P.text(new Date(c.t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false}),M+8,cy+12.5,8,{color:T.muted});
       P.text(fitW(noEmo(c.p?"Docente":(c.f||c.n))||"—",8.3,true,84),M+38,cy+12.5,8.3,{b:true,color:c.p?T.accTxt:T.fg});
       let ly=cy+12.5; lines.forEach((l,k)=>{ P.text(l,TX,ly,8.8,{color:c.h?T.muted:T.fg}); ly+=11.5; });
-      const tags=[c.q?"PREGUNTA":"",c.pg?"PEGADO":"",c.fx!=null?"MUY RÁPIDO":"",c.h?"OCULTADO EN CLASE":""].filter(Boolean).join(" · "); if(tags) P.text(tags,M+CW-6,cy+12.5,5.8,{b:true,color:c.h?T.muted:T.accTxt,cs:.5,align:"right"});
+      const tags=[c.q?"PREGUNTA":"",c.h?"OCULTADO EN CLASE":""].filter(Boolean).join(" · "); if(tags) P.text(tags,M+CW-6,cy+12.5,5.8,{b:true,color:c.h?T.muted:T.accTxt,cs:.5,align:"right"});
       cy+=h+2; }); }
   const tot=P.count(), now=new Date();
   for(let p=0;p<tot;p++){ P.onPage(p); P.line(M,P.H-30,M+CW,P.H-30,T.edge,.6);
@@ -3770,16 +3768,14 @@ function buildSessionPDF(sd,light){
 }
 
 /* ================= Excel de la sesión ================= */
-/* une las frases dictadas en párrafos: se corta tras 25 s de silencio o al pasar de ~600 caracteres */
-function trParas(tr){ const P=[]; let cur=null; (tr||[]).forEach(e=>{ if(cur&&e.t-cur.e<25000&&cur.x.length<600){ cur.x+=" "+e.x; cur.e=e.t; } else { cur={t:e.t,e:e.t,x:String(e.x)}; P.push(cur); } }); return P; }
 function buildSessionXlsx(sd){
   const cname=curCls().name, H=t=>({v:t,s:1}), fl=fechaLarga(sd.d);
-  const h1=["N°","Alumno","Asistencia","XP del día","XP por participar","XP de retos","XP en vivo","Correcciones","Veces elegido","Como voluntario","Elegido por el docente","Rondas relámpago","Retos realizados","Respuestas","Respuestas correctas","Mensajes en el chat","Preguntas en el chat","Reacciones","Salió de la app en una pregunta","Segundos fuera","Textos pegados o muy rápidos"];
+  const h1=["N°","Alumno","Asistencia","XP del día","XP por participar","XP de retos","XP en vivo","Correcciones","Veces elegido","Como voluntario","Elegido por el docente","Rondas relámpago","Retos realizados","Respuestas","Respuestas correctas","Mensajes en el chat","Preguntas en el chat","Reacciones","Salió de la app en una pregunta","Segundos fuera"];
   const r1=[[{v:`${cname} · Sesión del ${fechaMin(sd.d)}`,s:6}],[{v:"Solo la actividad de esta clase. La XP acumulada de otras sesiones no se incluye.",s:13}],null,Object.assign(h1.map(H),{h:32})];
-  sd.list.forEach((r,i)=>r1.push([{v:i+1,s:5},{v:r.full},r.att?{v:ATT_TXT[r.att],s:r.att==="p"?10:r.att==="t"?11:12}:{v:"—",s:5},{v:r.xp,s:r.xp>0?2:5},{v:r.part,s:5},{v:r.retos,s:5},{v:r.vivo,s:5},{v:r.corr,s:5},{v:r.picks,s:5},{v:r.vol,s:5},{v:r.dir,s:5},{v:r.rondas,s:5},{v:r.retosN,s:5},{v:r.resp,s:5},{v:r.ok,s:5},{v:r.chat,s:5},{v:r.q,s:5},{v:r.react,s:5},{v:r.sal||0,s:r.sal?11:5},{v:r.salS||0,s:5},{v:r.peg||0,s:r.peg?11:5}]));
+  sd.list.forEach((r,i)=>r1.push([{v:i+1,s:5},{v:r.full},r.att?{v:ATT_TXT[r.att],s:r.att==="p"?10:r.att==="t"?11:12}:{v:"—",s:5},{v:r.xp,s:r.xp>0?2:5},{v:r.part,s:5},{v:r.retos,s:5},{v:r.vivo,s:5},{v:r.corr,s:5},{v:r.picks,s:5},{v:r.vol,s:5},{v:r.dir,s:5},{v:r.rondas,s:5},{v:r.retosN,s:5},{v:r.resp,s:5},{v:r.ok,s:5},{v:r.chat,s:5},{v:r.q,s:5},{v:r.react,s:5},{v:r.sal||0,s:r.sal?11:5},{v:r.salS||0,s:5}]));
   const last=4+sd.list.length;
   r1.push(null,[{v:"Total"},{v:`${sd.activos} participaron`},{v:sd.pres!=null?`${sd.pres} asistieron`:"—",s:5},{v:sd.xp,s:2}]);
-  const s1=sheetXML(r1,[5,34,12,10,11,10,10,11,9,11,11,10,10,10,11,10,10,10,14,10,14],4,sd.list.length?`A4:${colL(h1.length-1)}${last}`:"");
+  const s1=sheetXML(r1,[5,34,12,10,11,10,10,11,9,11,11,10,10,10,11,10,10,10,14,10],4,sd.list.length?`A4:${colL(h1.length-1)}${last}`:"");
   const KT={quiz:"Pregunta con respuesta",enc:"Encuesta",ab:"Pregunta abierta",nube:"Nube de palabras",foto:"Collage de fotos"};
   const r2=[[{v:`${cname} · Preguntas y actividades del ${fechaMin(sd.d)}`,s:6}],[{v:"Preguntas, encuestas y nubes lanzadas en esta sesión.",s:13}],null,Object.assign(["Hora","Tipo","Pregunta o consigna","Respuestas","Aciertos","% de acierto","Detalle"].map(H),{h:22})];
   sd.ev.forEach(e=>{ const det=e.k==="quiz"?(e.opts?e.opts.map((o,i)=>`${i===e.okI?"✓ ":""}${o}: ${e.c?e.c[i]:0}`).join(" | "):""):e.k==="enc"?(e.opts?e.opts.map((o,i)=>`${o}: ${e.c?e.c[i]:0}`).join(" | "):""):e.k==="nube"?(e.top||[]).map(([w,c])=>`${w} (${c})`).join(", "):"";
@@ -3793,17 +3789,13 @@ function buildSessionXlsx(sd){
   if(r3.length===4) r3.push([{v:"Sin registros."}]);
   const s3=sheetXML(r3,[8,34,18,7,70],4,"");
   const chMsgs=sd.chat.filter(c=>!c.m), oral={}; sd.chat.forEach(c=>{ if(c.m==="ini") oral[c.b]=`Pregunta oral ${c.i}`+(c.x?`: ${c.x}`:""); });
-  const r4=[[{v:`${cname} · Chat del ${fechaMin(sd.d)}`,s:6}],[{v:chMsgs.length?`${chMsgs.length} ${chMsgs.length===1?"mensaje":"mensajes"} · la columna «Responde a» indica los mensajes que quedaron entre tus marcas de inicio y fin`:"Sin mensajes en el chat.",s:13}],null,Object.assign(["Hora","Quién","Tipo","Mensaje","Responde a","Estado","Señales"].map(H),{h:22})];
+  const r4=[[{v:`${cname} · Chat del ${fechaMin(sd.d)}`,s:6}],[{v:chMsgs.length?`${chMsgs.length} ${chMsgs.length===1?"mensaje":"mensajes"} · la columna «Responde a» indica los mensajes que quedaron entre tus marcas de inicio y fin`:"Sin mensajes en el chat.",s:13}],null,Object.assign(["Hora","Quién","Tipo","Mensaje","Responde a","Estado"].map(H),{h:22})];
   const hh4=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false});
   sd.chat.forEach(c=>{ if(c.m){ r4.push([{v:hh4(c.t),s:5},{v:"—",s:5},{v:c.m==="ini"?"▶ Inicio":"■ Fin",s:2},{v:c.m==="ini"?`INICIO de respuestas a la pregunta oral ${c.i}`+(c.x?`: ${c.x}`:""):`FIN de respuestas a la pregunta oral ${c.i} (${c.c||0} ${c.c===1?"respuesta":"respuestas"})`,s:2},{v:oral[c.b]||"",s:9},{v:"",s:5}]); return; }
-    r4.push([{v:hh4(c.t),s:5},{v:c.p?"Docente":(c.f||c.n)},{v:c.p?"Docente":c.q?"Pregunta":"Mensaje"},{v:c.x,s:9},{v:c.b?(oral[c.b]||""):"",s:9},{v:c.h?"Ocultado en clase":"",s:5},{v:[c.pg?`Pegado (${c.pg} car.)`:"",c.fx!=null?`Muy rápido (${String(c.x).length} car. en ${c.fx} s)`:""].filter(Boolean).join(" · "),s:9}]); });
+    r4.push([{v:hh4(c.t),s:5},{v:c.p?"Docente":(c.f||c.n)},{v:c.p?"Docente":c.q?"Pregunta":"Mensaje"},{v:c.x,s:9},{v:c.b?(oral[c.b]||""):"",s:9},{v:c.h?"Ocultado en clase":"",s:5}]); });
   if(r4.length===4) r4.push([{v:"Nadie escribió en el chat en esta sesión."}]);
-  const s4=sheetXML(r4,[8,30,12,70,40,18,30],4,sd.chat.length?`A4:G${4+sd.chat.length}`:"");
+  const s4=sheetXML(r4,[8,30,12,70,40,18],4,sd.chat.length?`A4:F${4+sd.chat.length}`:"");
   const names=["Sesión","Preguntas","Historial del día","Chat"], sheets=[s1,s2,s3,s4], NS="http://schemas.openxmlformats.org";
-  if(sd.tr&&sd.tr.length){ const P=trParas(sd.tr), nw=sd.tr.reduce((a,e)=>a+String(e.x).split(/\s+/).length,0);
-    const r5=[[{v:`${cname} · Transcripción de la clase del ${fechaMin(sd.d)}`,s:6}],[{v:`Lo que dijo el docente, captado por el micrófono del celular · ${nw} palabras · reconocimiento automático: puede tener errores`,s:13}],null,Object.assign(["Hora","Lo que dijo el docente"].map(H),{h:22})];
-    P.forEach(p=>r5.push([{v:hh4(p.t),s:5},{v:p.x,s:9}]));
-    names.push("Transcripción"); sheets.push(sheetXML(r5,[8,120],4,"")); }
   return zipStore([
     {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
     {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
@@ -4103,7 +4095,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.11";
+const AA_VER="2026.12.09";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */
@@ -4331,23 +4323,18 @@ const _lvRemoteQ2=lvRemote; lvRemote=function(c,d){ if(d&&c._remote&&String(d.to
     if(d.cmd==="mkstart") chqStart(lvClean(d.q||"",200),d.pub!==false); else chqEnd(); return; } _lvRemoteQ2(c,d); };
 /* ---------- exportación en texto para analizar con IA ---------- */
 function buildSessionTxt(sd){ const course=curCls().name, hh=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false}), L=[];
-  const TR=trParas(sd.tr||[]);
-  L.push(`${TR.length?"CHAT Y TRANSCRIPCIÓN":"CHAT"} DE LA CLASE — ${course}`,`Fecha: ${fechaLarga(sd.d)}`,`Mensajes: ${sd.chat.filter(c=>!c.m).length}`+(TR.length?` · Párrafos dichos por el docente: ${TR.length}`:""),"",
+  L.push(`CHAT DE LA CLASE — ${course}`,`Fecha: ${fechaLarga(sd.d)}`,`Mensajes: ${sd.chat.filter(c=>!c.m).length}`,"",
     "Cómo leer este archivo:",
     "- Cada línea es un mensaje: [hora] Nombre (tipo): texto.",
-    ...(TR.length?["- «[hora] DOCENTE (voz)» = lo que dijo el profesor en voz alta, transcrito automáticamente desde el micrófono de su celular. Puede tener errores de reconocimiento y no lleva puntuación fiable. Está intercalado por hora con el chat."]:[]),
     "- Tipo «pregunta» = el alumno envió su mensaje como pregunta al docente. «Docente» = mensaje del profesor.",
     "- Las líneas «=== INICIO PREGUNTA ORAL N ===» y «=== FIN PREGUNTA ORAL N ===» las marcó el docente: todo lo que está entre ambas son respuestas a esa pregunta que hizo en voz alta.",
-    "- [oculto] = el docente ocultó ese mensaje durante la clase.",
-    "- [pegado] = el texto se pegó en vez de escribirse. [muy rápido] = se escribió más rápido de lo que una persona teclea en el celular. Son señales orientativas, no pruebas.","");
+    "- [oculto] = el docente ocultó ese mensaje durante la clase.","");
   let open=null;
-  const ALL=sd.chat.map(c=>c).concat(TR.map(p=>({t:p.t,vz:p.x}))).sort((a,b)=>a.t-b.t);
-  ALL.forEach(c=>{
-    if(c.vz!=null){ L.push(`${open?"  ":""}[${hh(c.t)}] DOCENTE (voz): ${c.vz}`); return; }
+  sd.chat.forEach(c=>{
     if(c.m==="ini"){ if(open) L.push(`=== FIN PREGUNTA ORAL ${open} ===`,""); open=c.i; L.push("",`=== INICIO PREGUNTA ORAL ${c.i} [${hh(c.t)}]${c.x?` — «${c.x}»`:" — (pregunta hecha en voz alta, sin texto)"} ===`); return; }
     if(c.m==="fin"){ L.push(`=== FIN PREGUNTA ORAL ${c.i} [${hh(c.t)}] — ${c.c||0} ${c.c===1?"respuesta":"respuestas"} ===`,""); open=null; return; }
     const who=c.p?"Docente":(c.f||c.n), tp=c.p?"docente":c.q?"pregunta":"mensaje";
-    L.push(`${open?"  ":""}[${hh(c.t)}] ${who} (${tp})${c.pg?" [pegado]":""}${c.fx!=null?" [muy rápido]":""}${c.h?" [oculto]":""}: ${String(c.x).replace(/\s+/g," ")}`); });
+    L.push(`${open?"  ":""}[${hh(c.t)}] ${who} (${tp})${c.h?" [oculto]":""}: ${String(c.x).replace(/\s+/g," ")}`); });
   if(open) L.push(`=== FIN PREGUNTA ORAL ${open} (sin cerrar) ===`);
   if(!sd.chat.length) L.push("(Nadie escribió en el chat en esta sesión.)");
   return "﻿"+L.join("\r\n"); }
@@ -4648,100 +4635,6 @@ const _lvAnsRenderHl=lvAnsRender; lvAnsRender=function(){ _lvAnsRenderHl(); lvRe
 const _lvFeatureHl=lvFeature; lvFeature=function(n,t){ _lvFeatureHl(n,t); lvRemotePush(); };
 new MutationObserver(()=>lvRemotePush()).observe($("lvLower"),{attributes:true,attributeFilter:["hidden"]});
 const _lvAddMsgHl=lvAddMsg; lvAddMsg=function(m){ _lvAddMsgHl(m); if(m&&!m.sys&&m.full&&m.text){ (LV.hlChat=LV.hlChat||[]).push({id:m.id,name:m.name,full:m.full,text:m.text}); if(LV.hlChat.length>30) LV.hlChat.shift(); lvRemotePush(); } };
-
-/* ================= Señales de posible copia: texto pegado y escritura demasiado rápida (solo para el docente) ================= */
-const SIG_CPS=12;   // caracteres por segundo: una persona en el celular escribe 3-6
-function sigOf(w,text){ if(!w||typeof w!=="object") return null; const n=Math.min(String(text||"").length,+w.n||0), ms=Math.max(0,+w.ms||0), p=Math.max(0,+w.p||0)+Math.max(0,+w.b||0);
-  const out={}; if(p>=15&&p>=n*0.3) out.pg=Math.min(p,n);
-  if(!out.pg&&n>=60&&ms>0&&n/(ms/1000)>SIG_CPS){ out.fx=Math.round(ms/1000); }
-  return out.pg||out.fx!=null?out:null; }
-function sigTxt(g,n){ if(!g) return ""; const a=[]; if(g.pg) a.push(`📋 pegado (${g.pg} de ${n} caracteres)`); if(g.fx!=null) a.push(`⚡ ${n} caracteres en ${g.fx} s`); return a.join(" · "); }
-function sigBadge(g,n){ const s=document.createElement("span"); s.className="sigb"; s.textContent=(g.pg?"📋":"")+(g.fx!=null?"⚡":""); s.title=sigTxt(g,n)+" — señal orientativa, no prueba nada por sí sola"; s.setAttribute("aria-label",s.title); return s; }
-(function(){ const st=document.createElement("style"); st.textContent=`.sigb{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:12px;line-height:1.5;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.55);cursor:help;vertical-align:1px}`; document.head.appendChild(st); })();
-let SIG_PEND=null; LV.ansSig=LV.ansSig||new Map();
-const _lvOnHostSig=lvOnHost; lvOnHost=function(m,c){
-  if(m&&m.t==="chat"&&c._full&&m.d){ SIG_PEND={full:c._full,g:sigOf(m.d.w,m.d.text)}; }
-  _lvOnHostSig(m,c); SIG_PEND=null;
-  if(m&&m.t==="ans"&&c._full&&m.d&&LV.poll&&m.d.pid===LV.poll.id&&LV.answers.has(c._full)){ const g=sigOf(m.d.w,m.d.text), k=LV.poll.id+"|"+c._full;
-    if(g){ LV.ansSig.set(k,g); lvStat(c._full,"pegado"); } else LV.ansSig.delete(k); lvAnsRender(); } };
-/* chat: insignia junto al mensaje y marca en el registro de la sesión */
-const _lvAddMsgSig=lvAddMsg; lvAddMsg=function(m){ const g=SIG_PEND&&m&&!m.sys&&m.full===SIG_PEND.full?SIG_PEND.g:null;
-  if(g){ m.sig=g; lvStat(m.full,"pegado"); } _lvAddMsgSig(m);
-  if(g){ const li=$("lvMsgs").lastElementChild, b=li&&li.querySelector("b"); if(b) b.after(sigBadge(g,String(m.text).length)); } };
-/* respuestas abiertas: insignia en la lista del docente */
-const _lvAnsRenderSig=lvAnsRender; lvAnsRender=function(){ _lvAnsRenderSig(); const P=LV.poll; if(!P||P.kind!=="ab") return;
-  const rows=[...$("lvAns").children], ents=[...LV.answers.entries()].filter(([f])=>stuBy(f));
-  rows.forEach((li,i)=>{ const e=ents[i]; if(!e) return; const g=LV.ansSig.get(P.id+"|"+e[0]); if(g&&!li.querySelector(".sigb")){ const b=li.querySelector("b"); b&&b.after(sigBadge(g,String(e[1]).length)); } }); };
-/* control remoto: las señales viajan con cada respuesta */
-const _lvRStateSig=lvRState; lvRState=function(){ const s=_lvRStateSig(); const P=LV.poll;
-  if(s.hl&&Array.isArray(s.hl.ans)&&P) s.hl.ans=s.hl.ans.map(a=>{ const g=LV.ansSig.get(P.id+"|"+a[0]); return g?a.concat([sigTxt(g,String(LV.answers.get(a[0])||"").length)]):a; });
-  if(s.hl&&Array.isArray(s.hl.chat)) s.hl.chat=s.hl.chat.map(a=>{ const m=(LV.hlChat||[]).find(x=>x.id===a[0]); return m&&m.sig?a.concat([sigTxt(m.sig,String(m.text).length)]):a; });
-  return s; };
-const _lvAddMsgSig2=lvAddMsg; lvAddMsg=function(m){ _lvAddMsgSig2(m); if(m&&m.sig&&LV.hlChat){ const x=LV.hlChat.find(y=>y.id===m.id); if(x) x.sig=m.sig; } };
-
-/* ================= Subtítulos en vivo con el celular como micrófono + transcripción de la clase ================= */
-(function(){ const st=document.createElement("style"); st.textContent=`
-.lvsub{position:absolute;left:50%;bottom:3cqh;transform:translateX(-50%);z-index:8;max-width:min(84cqw,1500px);box-sizing:border-box;pointer-events:none;
-  padding:1.1cqh 2.2cqw 1.3cqh;border-radius:1.4cqh;background:rgba(6,5,20,.86);color:#fff;text-align:center;
-  font:700 min(4.2cqh,2.6cqw)/1.32 var(--body,inherit);letter-spacing:.005em;box-shadow:0 1.2cqh 4cqh -1cqh rgba(0,0,0,.6);
-  overflow:hidden;max-height:calc(2 * 1.32em + 2.4cqh);transition:opacity .35s,top .3s,bottom .3s}
-.lvsub[hidden]{display:block!important;opacity:0}
-.lvsub.top{bottom:auto;top:3cqh}
-.lvsub.br,.lvsub.bl,.lvsub.tl,.lvsub.tr{transform:none;max-width:46cqw;text-align:left}.lvsub.br{left:auto;right:2cqw}.lvsub.bl{left:2cqw}.lvsub.tl{left:2cqw;bottom:auto;top:3cqh}.lvsub.tr{left:auto;right:2cqw;bottom:auto;top:3cqh}
-.lvsub.blocked{opacity:0}
-.lvsub i{font-style:normal;color:rgba(255,255,255,.62)}
-#lvSubChip{display:none;padding:4px 9px;font-size:12px;border-radius:999px}
-#lvSubChip.live{display:inline-flex;align-items:center;gap:5px}
-#lvSubChip.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff4f6d;animation:mkP 1.4s infinite}
-#lvSubChip.mute{opacity:.6}
-html.light .lvsub{background:rgba(6,5,20,.86);color:#fff}`;
-  document.head.appendChild(st);
-  const s=document.createElement("div"); s.className="lvsub"; s.id="lvSub"; s.hidden=true; s.setAttribute("aria-live","polite"); $("lvStage").appendChild(s);
-  const head=document.querySelector(".lvchathead")||$("lvMarkBtn").parentNode;
-  const c=document.createElement("button"); c.className="b ghost"; c.id="lvSubChip"; c.type="button"; c.title="Subtítulos desde tu celular. Clic: mostrarlos u ocultarlos en la pantalla (tecla U). La transcripción sigue guardándose.";
-  $("lvMarkBtn").before(c); c.onclick=()=>subShow(!SUB.show);
-  document.addEventListener("keydown",e=>{ if(mode!=="live"||$("app").hidden||isTyping(e)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".overlay:not([hidden])")) return;
-    if((e.key==="u"||e.key==="U")&&SUB.on){ e.preventDefault(); subShow(!SUB.show); } });
-})();
-const K_SUBSHOW="cuentaExplosiva.subtitulosVisibles";
-const SUB={on:false,show:store.get(K_SUBSHOW)!=="0",fin:"",int:"",at:0,hideT:0,saveT:0};
-function subDay(){ return vivoDay(todayKey()); }
-/* la transcripción de días viejos se borra de la computadora (ya quedó en los reportes descargados) */
-function subPrune(){ const V=vivo(), lim=Date.now()-10*864e5; let ch=false; Object.keys(V).forEach(d=>{ if(V[d]&&V[d].tr&&new Date(d+"T23:59").getTime()<lim){ delete V[d].tr; ch=true; } }); if(ch) saveVivo(); }
-function subSave(){ clearTimeout(SUB.saveT); SUB.saveT=setTimeout(saveVivo,2500); }
-function subChip(){ const c=$("lvSubChip"); if(!c) return; c.classList.toggle("live",SUB.on); c.classList.toggle("mute",SUB.on&&!SUB.show); c.textContent=SUB.show?"🎙️ Subtítulos":"🎙️ Solo transcribe"; }
-function subShow(v){ SUB.show=!!v; store.set(K_SUBSHOW,SUB.show?"1":"0"); subChip(); subDraw(); lvRemotePush(); toast(SUB.show?"Subtítulos visibles en la pantalla":"Subtítulos ocultos · la transcripción sigue"); }
-function subOn(v){ if(SUB.on===!!v) return; SUB.on=!!v; if(SUB.on){ subPrune(); lvSys("🎙️ Subtítulos activados desde el celular"); } else { SUB.int=""; lvSys("🎙️ Subtítulos detenidos"); subHide(0); }
-  subChip(); lvRemotePush(); }
-function subHide(ms){ clearTimeout(SUB.hideT); SUB.hideT=setTimeout(()=>{ SUB.fin=""; SUB.int=""; $("lvSub").hidden=true; },ms); }
-const subVis=el=>el&&!el.hidden&&el.offsetParent!==null&&getComputedStyle(el).display!=="none";
-function subHits(r){ return ["lvPollOv","lvLower","lvTimer"].map($).filter(subVis).some(el=>{ const b=el.getBoundingClientRect(); return !(b.right<r.left||b.left>r.right||b.bottom<r.top||b.top>r.bottom); }); }
-const SUB_POS=["","top","br","bl","tr","tl"];
-function subPlace(){ const s=$("lvSub"); s.classList.remove("blocked",...SUB_POS.filter(Boolean)); if(s.hidden) return; if(subVis($("lvLobby"))){ subFit(); return; }
-  /* busca un lugar libre: abajo, arriba y luego las esquinas; si no hay ninguno, no tapa nada y solo transcribe */
-  for(const p of SUB_POS){ if(p) s.classList.add(p); subFit(); if(!subHits(s.getBoundingClientRect())) return; if(p) s.classList.remove(p); }
-  s.classList.add("blocked"); }
-function subDraw(){ const s=$("lvSub"); if(!SUB.show||!SUB.on||!(SUB.fin||SUB.int)){ s.hidden=true; return; }
-  /* se muestran las últimas palabras: lo ya confirmado y, en gris, lo que se está reconociendo */
-  /* se muestran las últimas palabras que caben en dos líneas: lo confirmado y, en gris, lo que se está reconociendo */
-  s.hidden=false; subPlace(); subHide(6500); }
-function subFit(){ const s=$("lvSub"), tail=(a,n)=>a.length>n?"…"+a.slice(a.length-n).replace(/^\S*\s/,""):a;
-  let nf=180, ni=180; const put=()=>{ const fin=tail(SUB.fin,nf), int=tail(SUB.int,ni); s.textContent=""; if(fin) s.append(fin+(int?" ":"")); if(int){ const i=document.createElement("i"); i.textContent=int; s.append(i); } };
-  put(); for(let k=0;k<30&&s.scrollHeight>s.clientHeight+2;k++){ if(nf>0&&SUB.fin) nf=Math.max(0,nf-14); else ni=Math.max(10,ni-14); put(); } }
-function subAdd(x){ x=lvClean(x||"",500).replace(/\s+/g," ").trim(); if(!x) return; const D=subDay(), T=D.tr||(D.tr=[]);
-  if(T.length<6000) T.push({t:Date.now(),x}); subSave(); SUB.fin=(SUB.fin&&Date.now()-SUB.at<6500?SUB.fin+" ":"")+x; SUB.fin=SUB.fin.slice(-400); SUB.int=""; SUB.at=Date.now(); subDraw(); }
-/* si el celular se desconecta, el indicador se apaga solo */
-setInterval(()=>{ if(SUB.on&&!remoteConns().length) subOn(false); },5000);
-new MutationObserver(rs=>{ if(!$("lvSub").hidden&&rs.some(r=>r.target.id!=="lvSub")) subPlace(); }).observe($("lvStage"),{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
-const _lvRStateSub=lvRState; lvRState=function(){ const s=_lvRStateSub(); const T=(subDay().tr||[]); s.sub={on:SUB.on,show:SUB.show,n:T.length}; return s; };
-const _lvRemoteSub=lvRemote; lvRemote=function(c,d){ if(d&&c._remote&&String(d.tok||"")===ctlTok()&&/^sub/.test(d.cmd||"")){
-    if(d.cmd==="subon") subOn(true);
-    else if(d.cmd==="suboff") subOn(false);
-    else if(d.cmd==="subshow") subShow(d.v!==false);
-    else if(d.cmd==="subf"){ if(!SUB.on) subOn(true); subAdd(d.x); }
-    else if(d.cmd==="subi"){ if(!SUB.on) subOn(true); SUB.int=lvClean(d.x||"",300).replace(/\s+/g," ").trim(); SUB.at=Date.now(); subDraw(); }
-    return; } _lvRemoteSub(c,d); };
-subChip();
 
 /* ================= Respaldo de la sesión en tu servidor (para descargar el reporte aunque la laptop se apague) ================= */
 const BK_EVERY=30000;
