@@ -158,6 +158,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rgol li i{font-style:normal;font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:13px;flex:none}
 .rgol li.now{border-color:#22d3ee;background:rgba(34,211,238,.12)}.rgol li.now i{background:#22d3ee;color:#062b33}.rgol li.done{opacity:.5}.rgol li.done i{background:#34d399;color:#06281c}
 .rgbtn{min-height:56px;font-size:17px!important}
+.saway{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(40,4,16,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:shhBg .3s ease both}
+.saway[hidden]{display:none}.saw{max-width:420px;width:100%;padding:24px 20px;border-radius:22px;background:#1a0b1e;border:2px solid #ff4f6d;box-shadow:0 20px 60px -10px rgba(255,79,109,.5);text-align:center;display:flex;flex-direction:column;gap:12px;animation:shhPop .5s cubic-bezier(.2,1.5,.4,1) both}
+.saw span{font-size:64px;line-height:1}.saw h2{margin:0;font:800 21px/1.25 var(--display);color:#fff}.saw p{margin:0;color:rgba(255,255,255,.8);font-size:15px;line-height:1.45}.saw .b{min-height:54px;font-size:16px!important}
+.rhl{display:flex;flex-direction:column;gap:10px}.rhl h2{margin:0}.rhl h3{margin:4px 0 0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rhlq{font-size:14px;color:var(--muted);margin:0}
+.rhli{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.rhli b{font-size:14px}.rhli p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.rhli .acts{display:flex;gap:6px}.rhli .acts .b{flex:1;min-height:42px;font-size:14px!important;padding:6px 8px}
+.rhlaw{margin:0;padding:8px 10px;border-radius:12px;background:rgba(255,79,109,.12);border:1px solid rgba(255,79,109,.45);font-size:13.5px;line-height:1.4}
+.rbk{display:flex;flex-direction:column;gap:10px;margin-top:14px}.rbk h2{margin:0}.rbkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rbkg .b{min-height:52px;font-size:15px!important;padding:6px}
+.rbk .ok{color:#6ee7b7}.rbk .warn{color:#fbbf24}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -183,6 +193,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="rnav" id="rNav"><button class="b" id="rPrev" type="button" aria-label="Diapositiva anterior">◀<small>Anterior</small></button><button class="b pick" id="rNext" type="button" aria-label="Diapositiva siguiente">▶<small>Siguiente</small></button></div>
     <button class="b rq" id="rQ" type="button">Lanzar pregunta</button>
     <button class="b rqx" id="rQX" type="button" hidden>✕ Quitar la pregunta de la pantalla</button>
+    <div class="scard rhl" id="rHl" hidden><h2>⭐ Destacar una respuesta</h2><div id="rHlBody"><p class="hint">Aquí aparecen las respuestas de las preguntas abiertas y los últimos mensajes del chat. Toca «Destacar» para mostrarla en la pantalla.</p></div></div>
     <button class="b go rstart" id="rStart" type="button" hidden>▶ Empezar clase</button>
     <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
     <button class="b rshh" id="rShh" type="button">🤫 Pedir silencio</button>
@@ -201,10 +212,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
   <div class="scard rupd" id="rUpd" hidden></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.07</span></p>
+  <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
+    <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
+    <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.09</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
+<div class="saway" id="sAway" hidden role="alertdialog" aria-labelledby="sAwayT" aria-describedby="sAwayD"><div class="saw"><span aria-hidden="true">⚠️</span><h2 id="sAwayT">No está permitido salir de la app si hay una pregunta en curso</h2><p id="sAwayD"></p><button class="b go" id="sAwayOk" type="button">Entendido, vuelvo a la pregunta</button></div></div>
 <div class="sshh" id="sShh" hidden role="status"><span aria-hidden="true">🤫</span><b>Silencio, por favor</b><small>El profesor pide silencio a la sala</small></div>
 <div class="certov" id="certOv" hidden role="dialog" aria-label="Tu certificado"><p class="hint" id="certMsg"></p><img id="certImg" alt="Tu certificado de participación"><div class="certacts"><button class="b pick" id="certDl" type="button">Descargar</button><button class="b pick" id="certShare" type="button" hidden>Compartir</button><button class="b" id="certClose" type="button">Cerrar</button></div></div>
 <div id="intro" hidden></div><div id="app" hidden></div>
@@ -284,6 +299,7 @@ function RelayPeer(id,opts){
       sock.onclose=ev=>{ if(sock!==ws||sock._dead) return; live=null; clearInterval(pingT); dropAll(); if(closedByUs||P.destroyed) return;
         if(ev.code===4001){ P.destroyed=true; P.emit("error",{type:"unavailable-id"}); return; }
         if(ev.code===4003){ P.destroyed=true; P.emit("error",{type:"invalid-key"}); return; }
+        if(ev.code===4007){ P.destroyed=true; P.emit("error",{type:"not-allowed"}); return; }
         P.disconnected=true; P.emit("disconnected"); };
       sock.onerror=()=>{};
     }
@@ -441,6 +457,39 @@ function startStudent(){ bindCert();
       B.appendChild(ol); if(cur>=0) btn("✓ Terminó · siguiente grupo","grpnext","go"); btn("Cerrar en pantalla","grpclose","ghost"); return; }
     if((+G.n||0)<2){ const p=document.createElement("p"); p.className="hint"; p.textContent="Prepara los grupos en la computadora (botón «Orden de exposición») y luego sortéalos desde aquí."; B.appendChild(p); if(G.has) btn("Ver el último sorteo","grpshow","ghost"); return; }
     btn(`🎲 Sortear el orden (${+G.n} grupos)`,"grpdraw","pick"); if(G.has) btn("Ver el último sorteo","grpshow","ghost"); }
+  function rHl(H){ const B=$("rHlBody"); if(!B||!H) return; B.innerHTML="";
+    const btn=(t,cls,fn)=>{ const b=document.createElement("button"); b.type="button"; b.className="b "+(cls||""); b.textContent=t; b.onclick=fn; return b; };
+    if(Array.isArray(H.aw)&&H.aw.length){ const w=document.createElement("p"); w.className="rhlaw"; w.textContent="⚠ Salieron de la app durante una pregunta: "+H.aw.map(([f,s])=>lvClean(f,60)+" ("+(+s||0)+" s)").join(", "); B.appendChild(w); }
+    if(H.on) B.appendChild(btn("✕ Quitar el destacado de la pantalla","ghost",()=>cmd("hlhide")));
+    const item=(who,text,acts)=>{ const d=document.createElement("div"); d.className="rhli"; const b=document.createElement("b"), p=document.createElement("p"), a=document.createElement("div"); a.className="acts";
+      b.textContent=lvClean(who,60); p.textContent=lvClean(text,200); acts.forEach(x=>a.appendChild(x)); d.append(b,p,a); return d; };
+    const ans=Array.isArray(H.ans)?H.ans.slice(-30):[];
+    if(ans.length){ const h=document.createElement("h3"); h.textContent=`Respuestas (${ans.length})`; B.appendChild(h);
+      if(H.q){ const q=document.createElement("p"); q.className="rhlq"; q.textContent="«"+lvClean(H.q,140)+"»"; B.appendChild(q); }
+      ans.slice().reverse().forEach(([full,label,text,xp])=>{ const x=btn(xp?"✓ +1 XP":"+1 XP","",()=>{ if(!send("remote",{tok:LV_CTL,cmd:"hlxp",full})) sToast("Sin conexión"); }); x.disabled=!!xp;
+        B.appendChild(item(label,text,[btn("⭐ Destacar","pick",()=>{ if(send("remote",{tok:LV_CTL,cmd:"hlans",full})){ try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} } else sToast("Sin conexión"); }),x])); }); }
+    const ch=Array.isArray(H.chat)?H.chat.slice(0,12):[];
+    if(ch.length){ const h=document.createElement("h3"); h.textContent="Últimos mensajes del chat"; B.appendChild(h);
+      ch.forEach(([id,name,text])=>B.appendChild(item(name,text,[btn("⭐ Destacar","pick",()=>{ if(send("remote",{tok:LV_CTL,cmd:"hlchat",id})){ try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} } else sToast("Sin conexión"); })]))); }
+    $("rHl").hidden=!ans.length&&!ch.length&&!H.on&&!(H.aw||[]).length; }
+  /* ---------- reporte desde el respaldo del servidor (funciona aunque la laptop esté apagada) ---------- */
+  const BK_ROOM=LV_PFX+LV_SALA+"-"+LV_K.slice(0,10), BK_URL=location.origin+"/respaldo?room="+encodeURIComponent(BK_ROOM)+"&c="+encodeURIComponent(LV_CTL||"");
+  let bkData=null, bkAt=0;
+  const bkAgo=t=>{ const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<60?`hace ${s} s`:s<3600?`hace ${Math.round(s/60)} min`:new Date(t).toLocaleString("es-PE",{weekday:"short",hour:"2-digit",minute:"2-digit"}); };
+  function bkInfo(t,cls){ const el=$("rBkInfo"); if(!t){ el.className="hint warn"; el.textContent="Todavía no hay copia en tu servidor. Se crea sola cuando abres la sala en vivo con tu servidor (y se actualiza cada 30 s)."; return; }
+    el.className="hint ok"; el.textContent=`✓ Copia guardada ${bkAgo(t)}${cls?" · "+cls:""}. Incluye lo ocurrido hasta ese momento.`; }
+  async function bkCheck(){ if(!LV_CTL||!LV_RELAY) return; try{ const r=await fetch(BK_URL+"&info=1",{cache:"no-store"}); const j=await r.json(); bkInfo(r.ok?j.ts:0,j.meta&&j.meta.cls?lvClean(j.meta.cls,80)+(j.meta.d?" · "+j.meta.d:""):""); }catch(e){ $("rBkInfo").className="hint warn"; $("rBkInfo").textContent="Sin conexión con tu servidor. Revisa los datos del celular."; } }
+  async function bkGet(kind){ const btns=[...document.querySelectorAll(".rbkg .b")]; btns.forEach(b=>b.disabled=true);
+    try{ const r=await fetch(BK_URL,{cache:"no-store"}); if(!r.ok){ let e=""; try{ e=(await r.json()).error; }catch(x){} throw new Error(e||"No se pudo descargar"); }
+      const B=await r.json(), F=B.files||{}, name=String(B.slug||"sesion").replace(/[^a-z0-9-]/gi,"-").slice(0,80);
+      const dec=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)), dl=(blob,fn)=>{ const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); };
+      if(kind==="x"&&F.xlsx) dl(new Blob([dec(F.xlsx)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),name+".xlsx");
+      else if(kind==="p"&&F.pdf) dl(new Blob([dec(F.pdf)],{type:"application/pdf"}),name+".pdf");
+      else if(kind==="t"&&F.txt) dl(new Blob([F.txt],{type:"text/plain;charset=utf-8"}),name+"-chat.txt");
+      else throw new Error(kind==="p"?"El PDF no entró en la copia (era muy grande). Descarga el Excel.":"Ese archivo no está en la copia.");
+      bkInfo(B.at,lvClean(B.cls||"",80)); sToast("Descargado · copia "+bkAgo(B.at)); }
+    catch(e){ sToast(String(e.message||e)); } finally{ btns.forEach(b=>b.disabled=false); } }
+  if(LV_CTL&&LV_RELAY){ $("rBk").hidden=false; bkCheck(); setInterval(bkCheck,60000); $("rBkX").onclick=()=>bkGet("x"); $("rBkP").onclick=()=>bkGet("p"); $("rBkT").onclick=()=>bkGet("t"); }
   let TMS=null, tmRaf=0;
   const tmF=ms=>{ const up=TMS&&TMS.mode==="up", s=up?Math.floor(ms/1000):Math.max(0,Math.ceil(ms/1000)), m=Math.floor(s/60); return m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`:`${m}:${String(s%60).padStart(2,"0")}`; };
   function tmSet(d){ TMS=d&&!d.off?{mode:d.mode==="up"?"up":"down",ms:+d.ms||0,dur:+d.dur||0,paused:!!d.paused,fin:!!d.fin,at:performance.now()}:null; tmLoop(); }
@@ -453,6 +502,18 @@ function startStudent(){ bindCert();
     else { el.hidden=false; el.querySelector("span").textContent=lbl; el.querySelector("b").textContent=txt; const f=TMS.dur?ms/TMS.dur:1;
       el.classList.toggle("warn",TMS.mode==="down"&&f<=.25&&ms>10000); el.classList.toggle("crit",TMS.mode==="down"&&ms<=10000&&!TMS.fin); el.classList.toggle("done",TMS.fin||(TMS.mode==="down"&&ms<=0)); }
     if(!TMS.paused&&!TMS.fin) tmRaf=requestAnimationFrame(()=>setTimeout(tmLoop,200)); }
+  let CHQS=null, awayAt=0, awayCtx=null, awayPend=null;
+  function awayCtxNow(){ const P=S&&S.poll; if(P&&P.open&&P.kind!=="foto") return {k:"poll",id:String(P.id||"")}; if(CHQS&&CHQS.on) return {k:"chat",id:String(CHQS.id||"")}; return null; }
+  function awayShow(ms,c){ const secs=Math.round(ms/1000), dur=secs<90?secs+" segundos":Math.round(secs/60)+" minutos";
+    $("sAwayD").textContent=`Saliste de Aula Activa durante ${dur} mientras ${c.k==="chat"?"el profesor esperaba respuestas en el chat":"había una pregunta abierta"}. Tu profesor fue notificado. Quédate en la app hasta que termine la pregunta.`;
+    $("sAway").hidden=false; try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} setTimeout(()=>$("sAwayOk").focus(),50); }
+  $("sAwayOk").onclick=()=>{ $("sAway").hidden=true; };
+  function awayReport(ms,c){ awayShow(ms,c); if(!send("away",{ms,k:c.k,id:c.id})) awayPend={ms,c}; }
+  try{ const a=JSON.parse(localStorage.getItem("aaAway")||"null"); localStorage.removeItem("aaAway"); if(a&&a.t&&Date.now()-a.t<30*60e3&&!LV_CTL) awayPend={ms:Date.now()-a.t,c:a.c,full:a.f||""}; }catch(e){}
+  addEventListener("pagehide",()=>{ if(LV_CTL||!myFull) return; const c=awayCtx||awayCtxNow(); if(!c) return; try{ const prev=JSON.parse(localStorage.getItem("aaAway")||"null"); localStorage.setItem("aaAway",JSON.stringify({t:prev&&prev.t?prev.t:(awayAt||Date.now()),c})); }catch(e){} });
+  document.addEventListener("visibilitychange",()=>{ if(LV_CTL||!myFull) return;
+    if(document.visibilityState==="hidden"){ const c=awayCtxNow(); if(c){ let t0=Date.now(); try{ const prev=JSON.parse(localStorage.getItem("aaAway")||"null"); if(prev&&prev.t&&Date.now()-prev.t<30*60e3) t0=prev.t; }catch(e){} awayAt=t0; awayCtx=c; try{ localStorage.setItem("aaAway",JSON.stringify({t:awayAt,c})); }catch(e){} } }
+    else if(awayAt){ const ms=Date.now()-awayAt, c=awayCtx; awayAt=0; awayCtx=null; try{ localStorage.removeItem("aaAway"); }catch(e){} if(ms>=1500) awayReport(ms,c); } });
   let LB=null, lbI=null, lbT=0, lbWasOn=false;
   function renderLobby(){ const c=$("sLobby"); if(!LB||!LB.on||!myFull){ if(lbWasOn&&LB&&!LB.on){ sToast("¡Empieza la clase!"); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} } lbWasOn=false; c.hidden=true; return; }
     lbWasOn=true; c.hidden=false; c.innerHTML="";
@@ -543,11 +604,12 @@ function startStudent(){ bindCert();
     if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
       if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
-    else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull) return; $("sPick").hidden=true; $("sMain").hidden=false; $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
+    else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull) return; $("sPick").hidden=true; $("sMain").hidden=false; if(awayPend){ const ap=awayPend; awayPend=null; setTimeout(()=>{ if(ap.ms>=1500) awayReport(ap.ms,ap.c); },500); } $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
       $("sMeta").textContent=`Nv ${+d.lvl||1} · ${lvClean(d.title,30)} · ${+d.xp||0} XP`; $("sBar").style.width=((+d.inLv||0)*10)+"%";
       if(d.gain>0){ sToast("+"+d.gain+" XP"); tone(1319,.12,.12,"triangle"); } else if(d.gain<0) sToast(d.gain+" XP");
       st("✓ Sala verificada · conectado como "+myFull.split(" ")[0]+". Lo que envíes aparece en la pantalla del profesor."); }
     else if(m.t==="timer"){ if(!LV_CTL) tmSet(d); }
+    else if(m.t==="chq"){ CHQS=d&&d.on?d:null; }
     else if(m.t==="lobby"&&d){ LB=d; lbI=null; renderLobby(); }
     else if(m.t==="repr"&&d&&LB&&Array.isArray(LB.ans)){ const i=+d.i; if(i>=0&&i<LB.ans.length){ LB.ans[i]={a:+d.a,c:+d.c}; lbI=i; renderLobby(); if(d.ok){ tone(988,.12,.12,"triangle"); tone(1319,.18,.12,"triangle",.1); } else { tone(330,.18,.1,"sine"); }
         clearTimeout(lbT); lbT=setTimeout(()=>{ lbI=null; renderLobby(); },1500); } }
@@ -594,7 +656,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.07";
+  const AA_VER="2026.12.09";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -608,7 +670,7 @@ function startStudent(){ bindCert();
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
     $("rStart").hidden=!d.lobby; $("rStart").textContent=d.lobby?`▶ Empezar clase · ${+d.lbn||0}${d.lbof?" de "+(+d.lbof):""} conectados`:"▶ Empezar clase";
     $("rMkOff").hidden=!!d.chq; $("rMkOn").hidden=!d.chq; if(d.chq) $("rMkOn").querySelector("span").textContent=`Respuestas a la pregunta oral ${+d.chq.n||1}${d.chq.q?": «"+lvClean(d.chq.q,200)+"»":""} · ${+d.chq.c||0} ${+d.chq.c===1?"mensaje":"mensajes"}`;
-    tmSet(d.tm); rGrp(d.grp);
+    tmSet(d.tm); rGrp(d.grp); rHl(d.hl); if(d.bk&&d.bk.at) bkInfo(d.bk.at,"");
     $("rShh").textContent=d.shh?"🤫 Quitar silencio":"🤫 Pedir silencio"; $("rShh").classList.toggle("on",!!d.shh);
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
