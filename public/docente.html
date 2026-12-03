@@ -1791,7 +1791,7 @@ function quickPick(){
   $("wav").hidden=false; $("wname").hidden=false; $("wlvl").innerHTML=""; $("award").hidden=true;
   $("wrow").hidden=true; $("wnote").textContent=""; $("ov").hidden=false;
   (function round(){
-    const chosen=left.splice(Math.floor(Math.random()*left.length),1)[0];
+    const chosen=left.splice(Math.floor(Math.random()*left.length),1)[0]; ajPre(chosen);
     const seq=pool.length>1?pool:[chosen], steps=k>1?16:26; let i=0, idx=Math.floor(Math.random()*seq.length);
     (function spin(){
       const s=i<steps?seq[idx++%seq.length]:chosen;
@@ -1970,7 +1970,7 @@ function retoResult(idx){ lastReto=retos[idx]||"";
   if(!withS){ logH("reto",null,{d:text}); $("wav").hidden=true; $("wname").hidden=true; $("wnote").textContent="Lánzalo a toda la clase o elige tú quién responde.";
     $("again").textContent="Girar otra vez"; $("again").disabled=false; $("wNote").hidden=true; $("wrow").hidden=false; return; }
   $("wav").hidden=false; $("wname").hidden=false; $("wrow").hidden=true; $("wnote").textContent="¿A quién le toca?";
-  const chosen=pool[Math.floor(Math.random()*pool.length)]; rolling=true; box.classList.add("rolling");
+  const chosen=pool[Math.floor(Math.random()*pool.length)]; rolling=true; ajPre(chosen,text); box.classList.add("rolling");
   spinNames(pool,chosen,22,()=>{ rolling=false; chosen.done=true; rec(chosen).picks++; saveXP(); logH("reto",chosen,{d:text}); setTimeout(()=>checkAch(chosen),600); render();
     showResult([chosen],tag,true,{reto:text,ctx:"reto"}); });
 }
@@ -4103,7 +4103,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.11";
+const AA_VER="2026.12.13";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */
@@ -4704,38 +4704,54 @@ html.light .lvsub{background:rgba(6,5,20,.86);color:#fff}`;
     if((e.key==="u"||e.key==="U")&&SUB.on){ e.preventDefault(); subShow(!SUB.show); } });
 })();
 const K_SUBSHOW="cuentaExplosiva.subtitulosVisibles";
-const SUB={on:false,show:store.get(K_SUBSHOW)!=="0",fin:"",int:"",at:0,hideT:0,saveT:0};
+const SUB={on:false,show:store.get(K_SUBSHOW)!=="0",fin:"",int:"",at:0,last:0,hideT:0,saveT:0};
+/* cuánto sigue visible el último subtítulo cuando dejas de hablar */
+const SUB_HOLD=10000;
 function subDay(){ return vivoDay(todayKey()); }
 /* la transcripción de días viejos se borra de la computadora (ya quedó en los reportes descargados) */
 function subPrune(){ const V=vivo(), lim=Date.now()-10*864e5; let ch=false; Object.keys(V).forEach(d=>{ if(V[d]&&V[d].tr&&new Date(d+"T23:59").getTime()<lim){ delete V[d].tr; ch=true; } }); if(ch) saveVivo(); }
 function subSave(){ clearTimeout(SUB.saveT); SUB.saveT=setTimeout(saveVivo,2500); }
 function subChip(){ const c=$("lvSubChip"); if(!c) return; c.classList.toggle("live",SUB.on); c.classList.toggle("mute",SUB.on&&!SUB.show); c.textContent=SUB.show?"🎙️ Subtítulos":"🎙️ Solo transcribe"; }
 function subShow(v){ SUB.show=!!v; store.set(K_SUBSHOW,SUB.show?"1":"0"); subChip(); subDraw(); lvRemotePush(); toast(SUB.show?"Subtítulos visibles en la pantalla":"Subtítulos ocultos · la transcripción sigue"); }
-function subOn(v){ if(SUB.on===!!v) return; SUB.on=!!v; if(SUB.on){ subPrune(); lvSys("🎙️ Subtítulos activados desde el celular"); } else { SUB.int=""; lvSys("🎙️ Subtítulos detenidos"); subHide(0); }
+function subOn(v){ if(SUB.on===!!v) return; SUB.on=!!v; if(SUB.on){ SUB.last=Date.now(); subPrune(); lvSys("🎙️ Subtítulos activados desde el celular"); } else { SUB.int=""; lvSys("🎙️ Subtítulos detenidos"); subHide(0); }
   subChip(); lvRemotePush(); }
 function subHide(ms){ clearTimeout(SUB.hideT); SUB.hideT=setTimeout(()=>{ SUB.fin=""; SUB.int=""; $("lvSub").hidden=true; },ms); }
 const subVis=el=>el&&!el.hidden&&el.offsetParent!==null&&getComputedStyle(el).display!=="none";
-function subHits(r){ return ["lvPollOv","lvLower","lvTimer"].map($).filter(subVis).some(el=>{ const b=el.getBoundingClientRect(); return !(b.right<r.left||b.left>r.right||b.bottom<r.top||b.top>r.bottom); }); }
+function subOverlap(r){ return ["lvPollOv","lvLower","lvTimer"].map($).filter(subVis).reduce((a,el)=>{ const b=el.getBoundingClientRect(), w=Math.min(r.right,b.right)-Math.max(r.left,b.left), h=Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top); return a+(w>0&&h>0?w*h:0); },0); }
 const SUB_POS=["","top","br","bl","tr","tl"];
 function subPlace(){ const s=$("lvSub"); s.classList.remove("blocked",...SUB_POS.filter(Boolean)); if(s.hidden) return; if(subVis($("lvLobby"))){ subFit(); return; }
-  /* busca un lugar libre: abajo, arriba y luego las esquinas; si no hay ninguno, no tapa nada y solo transcribe */
-  for(const p of SUB_POS){ if(p) s.classList.add(p); subFit(); if(!subHits(s.getBoundingClientRect())) return; if(p) s.classList.remove(p); }
-  s.classList.add("blocked"); }
+  /* busca un lugar libre: abajo, arriba y luego las esquinas; si ninguno está libre, usa el que menos tapa (nunca desaparece) */
+  let best="", min=Infinity;
+  for(const p of SUB_POS){ if(p) s.classList.add(p); subFit(); const o=subOverlap(s.getBoundingClientRect()); if(p) s.classList.remove(p); if(o<min){ min=o; best=p; } if(!o) break; }
+  if(best) s.classList.add(best); subFit(); }
 function subDraw(){ const s=$("lvSub"); if(!SUB.show||!SUB.on||!(SUB.fin||SUB.int)){ s.hidden=true; return; }
   /* se muestran las últimas palabras: lo ya confirmado y, en gris, lo que se está reconociendo */
   /* se muestran las últimas palabras que caben en dos líneas: lo confirmado y, en gris, lo que se está reconociendo */
-  s.hidden=false; subPlace(); subHide(6500); }
+  s.hidden=false; subPlace(); subHide(SUB_HOLD); }
 function subFit(){ const s=$("lvSub"), tail=(a,n)=>a.length>n?"…"+a.slice(a.length-n).replace(/^\S*\s/,""):a;
   let nf=180, ni=180; const put=()=>{ const fin=tail(SUB.fin,nf), int=tail(SUB.int,ni); s.textContent=""; if(fin) s.append(fin+(int?" ":"")); if(int){ const i=document.createElement("i"); i.textContent=int; s.append(i); } };
   put(); for(let k=0;k<30&&s.scrollHeight>s.clientHeight+2;k++){ if(nf>0&&SUB.fin) nf=Math.max(0,nf-14); else ni=Math.max(10,ni-14); put(); } }
-function subAdd(x){ x=lvClean(x||"",500).replace(/\s+/g," ").trim(); if(!x) return; const D=subDay(), T=D.tr||(D.tr=[]);
-  if(T.length<6000) T.push({t:Date.now(),x}); subSave(); SUB.fin=(SUB.fin&&Date.now()-SUB.at<6500?SUB.fin+" ":"")+x; SUB.fin=SUB.fin.slice(-400); SUB.int=""; SUB.at=Date.now(); subDraw(); }
-/* si el celular se desconecta, el indicador se apaga solo */
-setInterval(()=>{ if(SUB.on&&!remoteConns().length) subOn(false); },5000);
+/* el dictado del navegador no pone puntuación en español: mayúscula inicial, punto final y ¿…? en preguntas evidentes */
+const SUB_Q=/^(qué|cómo|cuándo|dónde|adónde|por qué|para qué|quién|quiénes|cuál|cuáles|cuánto|cuánta|cuántos|cuántas|alguien sabe|alguien tiene|alguien quiere|alguna pregunta|alguna duda|hay alguna|hay preguntas|hay dudas|me explico|se entiende|quedó claro|están de acuerdo)(?=[\s,.]|$)/i;
+const subCap=t=>t.charAt(0).toLocaleUpperCase("es")+t.slice(1);
+function subPunct(x){ x=x.replace(/[\s,;:]+$/,""); if(!x) return x;
+  if(/^[¿¡]/.test(x)) return x.charAt(0)+subCap(x.slice(1))+(/[?!.…]$/.test(x)?"":x[0]==="¿"?"?":"!");
+  if(/[.?!…]$/.test(x)) return subCap(x);
+  if(SUB_Q.test(x)) return "¿"+subCap(x)+"?";
+  const tag=x.match(/^(.*\S)\s+(verdad|cierto|no es cierto)$/i); if(tag) return subCap(tag[1])+", ¿"+tag[2]+"?";
+  return subCap(x)+"."; }
+function subAdd(x){ x=subPunct(lvClean(x||"",500).replace(/\s+/g," ").trim()); if(!x) return; const D=subDay(), T=D.tr||(D.tr=[]);
+  if(T.length<6000) T.push({t:Date.now(),x}); subSave(); SUB.fin=(SUB.fin&&Date.now()-SUB.at<SUB_HOLD?SUB.fin+" ":"")+x; SUB.fin=SUB.fin.slice(-400); SUB.int=""; SUB.at=Date.now(); subDraw(); }
+/* si el celular deja de dar señal (se desconectó o cerraron la página) por 30 s, el indicador se apaga solo.
+   Antes bastaba un instante sin conexión (por ejemplo, al reconectarse los datos del celular) para apagar los subtítulos. */
+setInterval(()=>{ if(SUB.on&&Date.now()-SUB.last>30000) subOn(false); },5000);
 new MutationObserver(rs=>{ if(!$("lvSub").hidden&&rs.some(r=>r.target.id!=="lvSub")) subPlace(); }).observe($("lvStage"),{subtree:true,attributes:true,attributeFilter:["hidden","class"]});
 const _lvRStateSub=lvRState; lvRState=function(){ const s=_lvRStateSub(); const T=(subDay().tr||[]); s.sub={on:SUB.on,show:SUB.show,n:T.length}; return s; };
-const _lvRemoteSub=lvRemote; lvRemote=function(c,d){ if(d&&c._remote&&String(d.tok||"")===ctlTok()&&/^sub/.test(d.cmd||"")){
+const _lvRemoteSub=lvRemote; lvRemote=function(c,d){ if(d&&String(d.tok||"")===ctlTok()&&/^sub/.test(d.cmd||"")){
+    /* el código del control basta: tras una reconexión del celular no se pierden frases mientras llega el saludo */
+    c._remote=true; SUB.last=Date.now();
     if(d.cmd==="subon") subOn(true);
+    else if(d.cmd==="subping"){ if(!SUB.on) subOn(true); }
     else if(d.cmd==="suboff") subOn(false);
     else if(d.cmd==="subshow") subShow(d.v!==false);
     else if(d.cmd==="subf"){ if(!SUB.on) subOn(true); subAdd(d.x); }
@@ -5189,6 +5205,46 @@ setTimeout(checkBackupReminder,1200);
 setProj(store.get("cuentaExplosiva.proyeccion")==="1");
 setMode("timer");
 showIntro();
+
+/* ================= Ajustes razonables por alumno (privado: solo el docente lo ve, en la ficha) =================
+   Para alumnos con otras habilidades físicas o motoras: no se marcan sus textos pegados o rápidos (dictado, predicción,
+   teclado adaptado), no se registra si sale de la app, tiene 5 min más para terminar el repaso y su celular le avisa
+   apenas el sorteo lo elige, antes de que aparezca en la pantalla. */
+const K_AJ="cuentaExplosiva.ajustes", AJ_REP_MS=5*60e3;
+if(!CLS_KEYS.includes("ajustes")) CLS_KEYS.push("ajustes");
+function ajMap(){ try{ return JSON.parse(store.get(ck(K_AJ))||"{}")||{}; }catch(e){ return {}; } }
+function ajOf(full){ return !!full&&!!ajMap()[full]; }
+function ajSet(full,v){ const M=ajMap(); if(v) M[full]=1; else delete M[full]; store.set(ck(K_AJ),JSON.stringify(M)); }
+(function(){ const st=document.createElement("style"); st.textContent=`.fajs{display:flex;flex-direction:column;gap:5px;margin:10px 0 2px;padding:10px 12px;border-radius:12px;border:1px solid var(--edge)}.fajs small{color:var(--muted);font-size:12.5px;line-height:1.4}`; document.head.appendChild(st);
+  const w=document.createElement("div"); w.className="fajs"; w.setAttribute("data-private","");
+  w.innerHTML='<label class="chk"><input type="checkbox" id="fAj" aria-describedby="fAjD"> ♿ Ajustes razonables</label><small id="fAjD">No se marcan sus textos pegados o rápidos (dictado, predicción, teclado adaptado), no se registra si sale de la app, tiene 5 min más para terminar el repaso y su celular le avisa apenas el sorteo lo elige. Solo tú lo ves.</small>';
+  $("fAtt").after(w);
+  $("fAj").onchange=e=>{ const s=fStu; if(!s) return; ajSet(s.full,e.target.checked); lvNotify(s,0); toast(e.target.checked?"Ajustes razonables activados para "+(s.first||s.full):"Ajustes razonables desactivados"); };
+})();
+const _openFichaAj=openFicha; openFicha=function(s){ _openFichaAj(s); const x=$("fAj"); if(x&&s) x.checked=ajOf(s.full); };
+/* su celular sabe que no debe mostrarle el aviso de "saliste de la app" */
+const _lvMeAj=lvMe; lvMe=function(s){ const o=_lvMeAj(s); if(s&&ajOf(s.full)) o.aj=1; return o; };
+/* aviso previo privado: el sorteo ya lo eligió y la animación todavía está girando */
+function ajPre(s,reto){ try{ if(!LV.peer||!s||!ajOf(s.full)) return; lvConnsOf(s.full).forEach(c=>lvSend(c,"preturn",{reto:reto||""})); }catch(e){} }
+/* repaso: 5 min más después de "Empezar clase" */
+let AJ_T0=0, AJ_TT=0;
+function ajGrace(full){ if(LV.lobby||!AJ_T0||Date.now()-AJ_T0>=AJ_REP_MS||!ajOf(full)) return false;
+  const qs=lbPickQs(); if(!qs.length) return false; const a=lbE().rep[full]||[]; return qs.some((q,i)=>a[i]==null); }
+const _lbMsgAj=lbMsg; lbMsg=function(full){ const m=_lbMsgAj(full);
+  if(!m.on&&ajGrace(full)){ m.on=true; m.ext=true; m.early=false; m.left=Math.max(0,AJ_REP_MS-(Date.now()-AJ_T0)); } return m; };
+const _lbStartAj=lbStart; lbStart=function(){ const was=LV.lobby; if(was) AJ_T0=Date.now(); _lbStartAj();
+  if(was){ clearTimeout(AJ_TT); AJ_TT=setTimeout(()=>{ AJ_T0=0; if(!LV.lobby) lbSendAll(); },AJ_REP_MS+500); } };
+function ajRep(m,c){ const s=stuBy(c._full); if(!s) return; const d=m.d||{}, qs=lbPickQs(), i=+d.i, a=+d.a;
+  if(!(i>=0&&i<qs.length)||!(a>=0&&a<qs[i].o.length)) return; const E=lbE(), arr=E.rep[s.full]=E.rep[s.full]||[];
+  if(arr[i]!=null) return; arr[i]=a; lbSave(); const ok=a===qs[i].ok; lvStat(s.full,"resp"); if(ok){ lvStat(s.full,"ok"); lvXP(s,REP_XP,"repaso (tiempo adicional)"); }
+  lvSend(c,"repr",{i,a,c:qs[i].ok,ok}); }
+const _lvOnHostAj=lvOnHost; lvOnHost=function(m,c){
+  if(m&&c&&c._ok&&c._full&&ajOf(c._full)){
+    if(m.t==="away") return;
+    if((m.t==="chat"||m.t==="ans")&&m.d&&typeof m.d==="object") delete m.d.w;
+    if(m.t==="rep"&&!LV.lobby){ if(ajGrace(c._full)) ajRep(m,c); return; } }
+  _lvOnHostAj(m,c);
+  if(m&&m.t==="hello"&&c&&c._full&&ajGrace(c._full)) lvSend(c,"lobby",lbMsg(c._full)); };
 </script>
 </body>
 </html>
