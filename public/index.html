@@ -201,7 +201,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
   <div class="scard rupd" id="rUpd" hidden></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.06</span></p>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.07</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -271,9 +271,11 @@ function RelayPeer(id,opts){
     function open(){
       closedByUs=false; let sock;
       try{ sock=ws=new WebSocket(relayWs(server)+"?role=host&room="+encodeURIComponent(id)); }catch(e){ setTimeout(()=>{ P.disconnected=true; P.emit("disconnected"); },0); return; }
+      /* si el saludo con el servidor no termina en 10 s (se cortó a medio camino), se reintenta */
+      const hsT=setTimeout(()=>{ if(sock===ws&&!sock._ok&&!sock._dead&&!P.destroyed&&!closedByUs){ sock._dead=true; try{ sock.close(); }catch(e){} lost(); } },10000);
       sock.onmessage=async ev=>{ if(sock!==ws||sock._dead) return; if(ev.data==="pong"){ gotPong(sock); return; } let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
         if(m.sys==="challenge"){ try{ const r=await signer(m.n,id); sock.send(JSON.stringify({sys:"auth",pub:r.pub,sig:r.sig})); }catch(e){ P.emit("error",{type:"invalid-key"}); } return; }
-        if(m.sys==="ok"){ P.disconnected=false; keepAlive(sock,()=>{ if(sock===ws) lost(); }); P.emit("open",id); return; }
+        if(m.sys==="ok"){ sock._ok=true; clearTimeout(hsT); P.disconnected=false; keepAlive(sock,()=>{ if(sock===ws) lost(); }); P.emit("open",id); return; }
         if(m.sys==="join"){ if(conns.has(m.cid)) return; const c=mkConn(m.cid); conns.set(m.cid,c); P.emit("connection",c); c.open=true; c.emit("open"); return; }
         if(m.sys==="leave"){ const c=conns.get(m.cid); if(c){ conns.delete(m.cid); c.open=false; c.emit("close"); } return; }
         if(m.from){ let c=conns.get(m.from);
@@ -530,7 +532,7 @@ function startStudent(){ bindCert();
   function updHand(){ $("sHand").textContent=hand?"Bajar la mano":"✋ Levantar la mano"; $("sHand").classList.toggle("pick",hand); }
   function onRaw(m){ if(failed||!m||typeof m!=="object") return;
     if(verified){ onData(m); return; }
-    if(m.t==="proof"){ checkProof(m.d||{}).then(ok=>{ clearTimeout(vT); if(!ok){ fake(); return; } verified=true; const q=queue; queue=[]; q.forEach(onData); }); return; }
+    if(m.t==="proof"){ checkProof(m.d||{}).then(ok=>{ clearTimeout(vT); if(!ok){ fake(); return; } verified=true; vFails=0; const q=queue; queue=[]; q.forEach(onData); }); return; }
     if(queue.length<200) queue.push(m); }
   function onData(m){ if(!m||typeof m!=="object") return; const d=m.d;
     if(m.t==="hi"&&d&&LV_CTL){ if(d.title) $("sTitle").textContent=lvClean(d.title,90); send("remote",{tok:LV_CTL,cmd:"hi"}); return; }
@@ -592,7 +594,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.06";
+  const AA_VER="2026.12.07";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -640,10 +642,13 @@ function startStudent(){ bindCert();
   $("sAsk").onclick=()=>chat(true);
   $("sHand").onclick=()=>{ hand=!hand; send("hand",{up:hand}); updHand(); };
   const peer=LV_RELAY?RelayPeer(null,{server:location.origin}):new Peer();
+  let vFails=0;
   const connect=()=>{ if(failed) return; clearTimeout(timer); verified=false; queue=[];
     conn=peer.connect(LV_PFX+LV_SALA+"-"+LV_K.slice(0,10),{reliable:true});
     conn.on("open",()=>{ st("Verificando que la sala sea la de tu profesor…"); nonce=hexOf(crypto.getRandomValues(new Uint8Array(16))); send("auth",{n:nonce});
-      clearTimeout(vT); vT=setTimeout(()=>{ if(!verified&&!failed){ st("La sala tarda en responder. Reintentando…"); try{ conn.close(); }catch(e){} clearTimeout(timer); timer=setTimeout(connect,2500); } },10000); });
+      clearTimeout(vT); vT=setTimeout(()=>{ if(!verified&&!failed){ vFails=(vFails||0)+1;
+        st(vFails>=2?(LV_CTL?"Tu computadora no responde. En docente.html pulsa «↻ Reabrir sala» en el panel En vivo (o recarga la página). Este control se conectará solo.":"El profesor todavía no responde. Espera un momento: te conectarás solo."):"La sala tarda en responder. Reintentando…");
+        try{ conn.close(); }catch(e){} clearTimeout(timer); timer=setTimeout(connect,2500); } },10000); });
     conn.on("data",onRaw);
     conn.on("close",()=>{ if(failed) return; st("Se perdió la conexión. Reintentando…"); clearTimeout(timer); timer=setTimeout(connect,3000); }); };
   peer.on("open",connect);
