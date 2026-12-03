@@ -151,6 +151,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .stm{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:9px;padding:8px 16px 8px 12px;border-radius:99px;background:rgba(14,12,40,.94);border:1px solid rgba(34,211,238,.5);box-shadow:0 10px 30px -8px rgba(0,0,0,.7);color:#fff;font-size:14px}
 .stm[hidden]{display:none}.stm i{width:10px;height:10px;border-radius:50%;background:#22d3ee;animation:slbP 1.6s infinite}.stm span{color:rgba(255,255,255,.7)}.stm b{font:800 20px var(--display);font-variant-numeric:tabular-nums}
 .stm.warn{border-color:#fbbf24}.stm.warn i{background:#fbbf24}.stm.crit{border-color:#ff4f6d;background:#4a0d24}.stm.crit i{background:#ff4f6d}.stm.done{background:#b3125a;border-color:#ff4f6d}
+.rsub{display:flex;flex-direction:column;gap:10px}.rsub h2{margin:0}.rsub .b{min-height:52px;font-size:16px!important}
+.rsubg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rsublive{display:flex;gap:9px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,79,109,.1);border:1px solid rgba(255,79,109,.4);font-size:15px;line-height:1.4;min-height:44px}
+.rsublive i{width:10px;height:10px;border-radius:50%;background:#ff4f6d;margin-top:6px;flex:none;animation:slbP 1.2s infinite}
+.rsublive em{font-style:normal;opacity:.6}
+.rsub .warn{color:#fbbf24}
 .rtm{display:flex;flex-direction:column;gap:10px}.rtm h2{margin:0}.rtmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rtmg .b{min-height:50px;font-size:16px!important}
 .rtmnow{display:flex;align-items:baseline;justify-content:center;gap:10px}.rtmnow b{font:800 44px var(--display);font-variant-numeric:tabular-nums}.rtmnow span{color:var(--muted)}
 .rgrp{display:flex;flex-direction:column;gap:10px}.rgrp h2{margin:0}#rGrpBody{display:flex;flex-direction:column;gap:8px}
@@ -201,6 +207,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard rtm" id="rTm"><h2>⏱ Tiempo en pantalla</h2>
       <div id="rTmOff"><div class="rtmg"><button class="b" data-tm="30" type="button">30 s</button><button class="b" data-tm="60" type="button">1 min</button><button class="b" data-tm="120" type="button">2 min</button><button class="b" data-tm="180" type="button">3 min</button><button class="b" data-tm="300" type="button">5 min</button><button class="b" data-tm="up" type="button">Cronómetro</button></div></div>
       <div id="rTmOn" hidden><div class="rtmnow"><b id="rTmNum">0:00</b><span id="rTmLbl"></span></div><div class="rtmg"><button class="b pick" id="rTmP" type="button">⏸ Pausar</button><button class="b" id="rTmA" type="button">+30 s</button><button class="b ghost" id="rTmS" type="button">■ Quitar</button></div></div></div>
+    <div class="scard rsub" id="rSub"><h2>🎙️ Subtítulos con tu voz</h2>
+      <div id="rSubOff"><button class="b pick" id="rSubGo" type="button" style="width:100%">🎙️ Activar micrófono</button><p class="hint" style="margin:8px 0 0">Tu voz aparece como subtítulos en la pantalla y queda transcrita en el reporte. Lleva el celular en la mano o en el bolsillo de la camisa; mientras dictas, la pantalla debe seguir encendida con esta página abierta.</p></div>
+      <div id="rSubOn" hidden><p class="rsublive"><i></i><span id="rSubTxt">Escuchando…</span></p><div class="rsubg"><button class="b ghost" id="rSubStop" type="button">■ Detener</button><button class="b" id="rSubVis" type="button">Ocultar de la pantalla</button></div></div>
+      <p class="hint" id="rSubInfo" style="margin:0"></p></div>
     <div class="scard rgrp" id="rGrp"><h2>🎲 Orden de exposición</h2><div id="rGrpBody"></div></div>
     <div class="scard rmk" id="rMk"><h2>📌 Pregunta en voz alta</h2>
       <div id="rMkOff"><input id="rMkIn" maxlength="200" placeholder="¿Qué preguntaste? (opcional)" autocomplete="off" aria-label="Pregunta que hiciste en voz alta"><button class="b pick" id="rMkGo" type="button">▶ Iniciar respuestas en el chat</button><p class="hint">Marca dónde empiezan las respuestas en el chat. Si escribes la pregunta, también la verán los alumnos.</p></div>
@@ -216,7 +226,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
     <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
     <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.10</span></p>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.11</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -669,7 +679,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.10";
+  const AA_VER="2026.12.11";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -683,7 +693,7 @@ function startStudent(){ bindCert();
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
     $("rStart").hidden=!d.lobby; $("rStart").textContent=d.lobby?`▶ Empezar clase · ${+d.lbn||0}${d.lbof?" de "+(+d.lbof):""} conectados`:"▶ Empezar clase";
     $("rMkOff").hidden=!!d.chq; $("rMkOn").hidden=!d.chq; if(d.chq) $("rMkOn").querySelector("span").textContent=`Respuestas a la pregunta oral ${+d.chq.n||1}${d.chq.q?": «"+lvClean(d.chq.q,200)+"»":""} · ${+d.chq.c||0} ${+d.chq.c===1?"mensaje":"mensajes"}`;
-    tmSet(d.tm); rGrp(d.grp); rHl(d.hl); if(d.bk&&d.bk.at) bkInfo(d.bk.at,"");
+    rSubSet(d.sub); tmSet(d.tm); rGrp(d.grp); rHl(d.hl); if(d.bk&&d.bk.at) bkInfo(d.bk.at,"");
     $("rShh").textContent=d.shh?"🤫 Quitar silencio":"🤫 Pedir silencio"; $("rShh").classList.toggle("on",!!d.shh);
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
@@ -711,6 +721,47 @@ function startStudent(){ bindCert();
   $("rTmP").onclick=()=>cmd("tmpause"); $("rTmA").onclick=()=>{ if(!send("remote",{tok:LV_CTL,cmd:"tmadd",s:30})) sToast("Sin conexión"); }; $("rTmS").onclick=()=>cmd("tmstop");
     let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
     nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
+
+  /* ---------- subtítulos: el celular escucha al docente y manda el texto a la laptop ---------- */
+  const SRC=window.SpeechRecognition||window.webkitSpeechRecognition, SUBMOB=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let subPaused=false, SR=null, subAct=false, subErr="", subN=0, subI="", subIT=0, subLI=0, subLast="", subQ=[], subWL=null, subShow=true, subHost=null, subRT=0;
+  function subInfo(t,warn){ const e=$("rSubInfo"); e.textContent=t||""; e.classList.toggle("warn",!!warn); }
+  function subUI(){ $("rSubOff").hidden=subAct; $("rSubOn").hidden=!subAct; $("rSubVis").textContent=subShow?"Ocultar de la pantalla":"Mostrar en la pantalla"; }
+  function rSubSet(o){ if(!o) return; subHost=o; subShow=o.show!==false; if(o.on&&!subAct) send("remote",{tok:LV_CTL,cmd:"suboff"}); subUI(); }
+  const subSend=(cmd,x)=>send("remote",{tok:LV_CTL,cmd,x});
+  function subFlush(){ while(subQ.length&&subSend("subf",subQ[0])) subQ.shift(); }
+  function subFinal(x){ x=x.replace(/\s+/g," ").trim(); if(!x||x===subLast) return; subLast=x; subN++; subQ.push(x.slice(0,500)); if(subQ.length>40) subQ.shift(); subFlush(); }
+  function subInterim(x){ subI=x; const now=Date.now(); clearTimeout(subIT); const go=()=>{ subLI=Date.now(); if(subI) subSend("subi",subI.slice(-300)); };
+    if(now-subLI>700) go(); else subIT=setTimeout(go,700-(now-subLI)); }
+  async function subWake(){ try{ if(navigator.wakeLock&&!subWL){ subWL=await navigator.wakeLock.request("screen"); subWL.addEventListener("release",()=>{ subWL=null; }); } }catch(e){} }
+  function subRun(){ if(!subAct||SR||document.hidden) return; let r; try{ r=new SRC(); }catch(e){ subInfo("No se pudo iniciar el dictado en este navegador.",true); subStop(); return; }
+    SR=r; r.lang="es-PE"; r.continuous=!SUBMOB; r.interimResults=true; r.maxAlternatives=1; subErr="";
+    r.onresult=e=>{ let fin="", int=""; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) fin+=x[0].transcript+" "; else int+=x[0].transcript; }
+      if(fin.trim()){ subFinal(fin); clearTimeout(subIT); subI=""; } if(int.trim()) subInterim(int.trim());
+      const t=$("rSubTxt"); t.textContent=fin.trim()||subLast||""; if(int.trim()){ const m=document.createElement("em"); m.textContent=" "+int.trim(); t.append(m); }
+      if($("rSubInfo").classList.contains("warn")) subInfo(""); subErr=""; };
+    r.onerror=e=>{ subErr=e.error||"x";
+      if(subErr==="not-allowed"||subErr==="service-not-allowed"){ subInfo("El celular no dio permiso al micrófono. Tócalo en el candado de la barra de direcciones → Micrófono → Permitir, y vuelve a activar.",true); subStop(); }
+      else if(subErr==="audio-capture"){ subInfo("No se encontró el micrófono del celular o lo está usando otra app (una llamada, WhatsApp, Zoom).",true); subStop(); }
+      else if(subErr==="network") subInfo("El dictado necesita internet y no hay conexión. Reintentando…",true);
+      else if(subErr==="language-not-supported"){ r.lang="es-419"; } };
+    r.onend=()=>{ SR=null; if(subI){ subFinal(subI); subI=""; } if(!subAct) return; clearTimeout(subRT);
+      subRT=setTimeout(subRun,subErr==="network"?3000:subErr==="no-speech"||subErr===""?120:600); };
+    try{ r.start(); }catch(e){ SR=null; clearTimeout(subRT); subRT=setTimeout(subRun,1000); } }
+  function subStart(){ if(!SRC){ subInfo("Este navegador no permite dictado. Abre el control en Chrome (Android) o Safari (iPhone).",true); return; }
+    if(!send("remote",{tok:LV_CTL,cmd:"subon"})){ sToast("Sin conexión"); return; }
+    subAct=true; subN=0; subLast=""; subInfo("Habla con normalidad. Los subtítulos aparecen en la pantalla uno o dos segundos después."); $("rSubTxt").textContent="Escuchando…"; subUI(); subWake(); subRun(); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} }
+  function subStop(){ const was=subAct; subAct=false; clearTimeout(subRT); clearTimeout(subIT); try{ SR&&SR.abort(); }catch(e){} SR=null; subQ=[];
+    try{ subWL&&subWL.release(); }catch(e){} subWL=null; if(was) send("remote",{tok:LV_CTL,cmd:"suboff"}); subUI(); }
+  if(LV_CTL){
+    if(!SRC){ $("rSubGo").disabled=true; subInfo("Este navegador no permite dictado. Abre el control en Chrome (Android) o Safari (iPhone).",true); }
+    $("rSubGo").onclick=subStart; $("rSubStop").onclick=()=>{ subStop(); subInfo(subN?`Listo: ${subN} ${subN===1?"frase transcrita":"frases transcritas"}. Quedan en el reporte de la clase.`:""); };
+    $("rSubVis").onclick=()=>{ if(!send("remote",{tok:LV_CTL,cmd:"subshow",v:!subShow})) sToast("Sin conexión"); else { subShow=!subShow; subUI(); } };
+    document.addEventListener("visibilitychange",()=>{ if(!subAct) return;
+      if(document.hidden){ subPaused=true; } else { subWake(); subRun(); if(subPaused){ subPaused=false; subInfo("El dictado se pausó mientras la pantalla estuvo apagada o cambiaste de app. Ya está escuchando otra vez.",true); } } });
+    setInterval(()=>{ if(subQ.length) subFlush(); },2000);
+    window.addEventListener("pagehide",()=>{ if(subAct) send("remote",{tok:LV_CTL,cmd:"suboff"}); });
+  }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
     if(send("chat",{id:dev+now.toString(36),text,q,w:twMeta("chat",text)})) $("sIn").value=""; else sToast("Sin conexión"); }
   $("sForm").onsubmit=e=>{ e.preventDefault(); chat(false); };
