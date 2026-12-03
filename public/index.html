@@ -148,6 +148,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 #rMkIn{width:100%;box-sizing:border-box;font:16px var(--body);padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--fg)}
 .rmklive{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:15px;line-height:1.4}.rmklive i{width:10px;height:10px;border-radius:50%;background:#22d3ee;margin-top:6px;flex:none;animation:slbP 1.6s infinite}
 #rMkEnd{min-height:58px;font-size:17px!important}
+.stm{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:9px;padding:8px 16px 8px 12px;border-radius:99px;background:rgba(14,12,40,.94);border:1px solid rgba(34,211,238,.5);box-shadow:0 10px 30px -8px rgba(0,0,0,.7);color:#fff;font-size:14px}
+.stm[hidden]{display:none}.stm i{width:10px;height:10px;border-radius:50%;background:#22d3ee;animation:slbP 1.6s infinite}.stm span{color:rgba(255,255,255,.7)}.stm b{font:800 20px var(--display);font-variant-numeric:tabular-nums}
+.stm.warn{border-color:#fbbf24}.stm.warn i{background:#fbbf24}.stm.crit{border-color:#ff4f6d;background:#4a0d24}.stm.crit i{background:#ff4f6d}.stm.done{background:#b3125a;border-color:#ff4f6d}
+.rtm{display:flex;flex-direction:column;gap:10px}.rtm h2{margin:0}.rtmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rtmg .b{min-height:50px;font-size:16px!important}
+.rtmnow{display:flex;align-items:baseline;justify-content:center;gap:10px}.rtmnow b{font:800 44px var(--display);font-variant-numeric:tabular-nums}.rtmnow span{color:var(--muted)}
+.rgrp{display:flex;flex-direction:column;gap:10px}.rgrp h2{margin:0}#rGrpBody{display:flex;flex-direction:column;gap:8px}
+.rgol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}.rgol li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);font-size:15px}
+.rgol li i{font-style:normal;font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:13px;flex:none}
+.rgol li.now{border-color:#22d3ee;background:rgba(34,211,238,.12)}.rgol li.now i{background:#22d3ee;color:#062b33}.rgol li.done{opacity:.5}.rgol li.done i{background:#34d399;color:#06281c}
+.rgbtn{min-height:56px;font-size:17px!important}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -176,6 +186,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <button class="b go rstart" id="rStart" type="button" hidden>▶ Empezar clase</button>
     <div class="rgrid"><button class="b" id="rPick" type="button">Elegir al azar</button><button class="b" id="rDir" type="button">Elegir alumno</button><button class="b" id="rQr" type="button">QR en pantalla</button><button class="b" id="rBlack" type="button">Pantalla negra</button></div>
     <button class="b rshh" id="rShh" type="button">🤫 Pedir silencio</button>
+    <div class="scard rtm" id="rTm"><h2>⏱ Tiempo en pantalla</h2>
+      <div id="rTmOff"><div class="rtmg"><button class="b" data-tm="30" type="button">30 s</button><button class="b" data-tm="60" type="button">1 min</button><button class="b" data-tm="120" type="button">2 min</button><button class="b" data-tm="180" type="button">3 min</button><button class="b" data-tm="300" type="button">5 min</button><button class="b" data-tm="up" type="button">Cronómetro</button></div></div>
+      <div id="rTmOn" hidden><div class="rtmnow"><b id="rTmNum">0:00</b><span id="rTmLbl"></span></div><div class="rtmg"><button class="b pick" id="rTmP" type="button">⏸ Pausar</button><button class="b" id="rTmA" type="button">+30 s</button><button class="b ghost" id="rTmS" type="button">■ Quitar</button></div></div></div>
+    <div class="scard rgrp" id="rGrp"><h2>🎲 Orden de exposición</h2><div id="rGrpBody"></div></div>
     <div class="scard rmk" id="rMk"><h2>📌 Pregunta en voz alta</h2>
       <div id="rMkOff"><input id="rMkIn" maxlength="200" placeholder="¿Qué preguntaste? (opcional)" autocomplete="off" aria-label="Pregunta que hiciste en voz alta"><button class="b pick" id="rMkGo" type="button">▶ Iniciar respuestas en el chat</button><p class="hint">Marca dónde empiezan las respuestas en el chat. Si escribes la pregunta, también la verán los alumnos.</p></div>
       <div id="rMkOn" hidden><p class="rmklive"><i></i><span></span></p><button class="b go" id="rMkEnd" type="button">■ Terminar respuestas</button></div></div>
@@ -187,9 +201,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <div class="scard"><h2>Chat y preguntas</h2><div class="smsgs" id="rMsgs"><p class="hint">Aquí verás lo que escriben tus alumnos.</p></div></div>
   </div>
   <div class="scard rupd" id="rUpd" hidden></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.03</span></p>
+  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.06</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
+<div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
 <div class="sshh" id="sShh" hidden role="status"><span aria-hidden="true">🤫</span><b>Silencio, por favor</b><small>El profesor pide silencio a la sala</small></div>
 <div class="certov" id="certOv" hidden role="dialog" aria-label="Tu certificado"><p class="hint" id="certMsg"></p><img id="certImg" alt="Tu certificado de participación"><div class="certacts"><button class="b pick" id="certDl" type="button">Descargar</button><button class="b pick" id="certShare" type="button" hidden>Compartir</button><button class="b" id="certClose" type="button">Cerrar</button></div></div>
 <div id="intro" hidden></div><div id="app" hidden></div>
@@ -232,26 +247,39 @@ const relayWs=base=>String(base||"").replace(/^http/i,"ws").replace(/\/+$/,"")+"
 function RelayPeer(id,opts){
   const P=mkEmitter({id:id||"",disconnected:false,destroyed:false});
   const server=opts.server, signer=opts.signer;
-  const isHost=!!id; let ws=null, conns=new Map(), pingT=0, closedByUs=false;
-  function keepAlive(sock){ clearInterval(pingT); pingT=setInterval(()=>{ try{ if(sock.readyState===1) sock.send("ping"); }catch(e){} },25000); }
+  const isHost=!!id; let ws=null, conns=new Map(), pingT=0, closedByUs=false, live=null;
+  /* vigilancia: si el servidor no contesta al "ping", la conexión está muerta aunque el navegador diga que sigue abierta
+     (pasa tras suspender la laptop, bloquear la pantalla o cortarse el WiFi) */
+  function keepAlive(sock,onDead){ clearInterval(pingT); live={sock,onDead,wait:0};
+    const tick=()=>{ if(!live||live.sock!==sock) return; if(sock.readyState!==1){ return; }
+      if(live.wait&&Date.now()-live.wait>12000){ dead(); return; }
+      if(!live.wait){ live.wait=Date.now(); try{ sock.send("ping"); }catch(e){ dead(); } } };
+    pingT=setInterval(tick,25000); }
+  function gotPong(sock){ if(live&&live.sock===sock) live.wait=0; }
+  function dead(){ if(!live) return; const L=live; live=null; clearInterval(pingT); L.sock._dead=true; try{ L.sock.close(); }catch(e){} L.onDead(); }
+  P.check=()=>{ if(!live) return; const L=live, sock=L.sock; if(sock.readyState!==1){ dead(); return; }
+    if(!L.wait){ L.wait=Date.now(); try{ sock.send("ping"); }catch(e){ dead(); return; } } setTimeout(()=>{ if(live===L&&L.wait&&Date.now()-L.wait>=4500) dead(); },5000); };
+  const wake=()=>{ if(document.visibilityState!=="hidden") P.check(); };
+  ["visibilitychange","focus","pageshow","online"].forEach(ev=>(ev==="visibilitychange"?document:window).addEventListener(ev,wake));
   if(isHost){
     const mkConn=cid=>mkEmitter({cid,open:false,send(m){ try{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({to:cid,m})); }catch(e){} },close(){}});
     const dropAll=()=>{ conns.forEach(c=>{ if(c.open){ c.open=false; c.emit("close"); } }); conns.clear(); };
     P.broadcast=m=>{ try{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({to:"*",m})); }catch(e){} };
     P.reconnect=()=>{ if(P.destroyed) return; open(); };
-    P.destroy=()=>{ P.destroyed=true; closedByUs=true; clearInterval(pingT); try{ ws&&ws.close(); }catch(e){} dropAll(); };
+    P.destroy=()=>{ P.destroyed=true; closedByUs=true; live=null; clearInterval(pingT); try{ ws&&ws.close(); }catch(e){} dropAll(); };
+    const lost=()=>{ dropAll(); if(closedByUs||P.destroyed) return; P.disconnected=true; P.emit("disconnected"); };
     function open(){
       closedByUs=false; let sock;
-      try{ sock=ws=new WebSocket(relayWs(server)+"?role=host&room="+encodeURIComponent(id)); }catch(e){ setTimeout(()=>P.emit("error",{type:"network"}),0); return; }
-      sock.onmessage=async ev=>{ if(sock!==ws||ev.data==="pong") return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      try{ sock=ws=new WebSocket(relayWs(server)+"?role=host&room="+encodeURIComponent(id)); }catch(e){ setTimeout(()=>{ P.disconnected=true; P.emit("disconnected"); },0); return; }
+      sock.onmessage=async ev=>{ if(sock!==ws||sock._dead) return; if(ev.data==="pong"){ gotPong(sock); return; } let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
         if(m.sys==="challenge"){ try{ const r=await signer(m.n,id); sock.send(JSON.stringify({sys:"auth",pub:r.pub,sig:r.sig})); }catch(e){ P.emit("error",{type:"invalid-key"}); } return; }
-        if(m.sys==="ok"){ P.disconnected=false; keepAlive(sock); P.emit("open",id); return; }
+        if(m.sys==="ok"){ P.disconnected=false; keepAlive(sock,()=>{ if(sock===ws) lost(); }); P.emit("open",id); return; }
         if(m.sys==="join"){ if(conns.has(m.cid)) return; const c=mkConn(m.cid); conns.set(m.cid,c); P.emit("connection",c); c.open=true; c.emit("open"); return; }
         if(m.sys==="leave"){ const c=conns.get(m.cid); if(c){ conns.delete(m.cid); c.open=false; c.emit("close"); } return; }
         if(m.from){ let c=conns.get(m.from);
           if(!c){ c=mkConn(m.from); conns.set(m.from,c); P.emit("connection",c); c.open=true; c.emit("open"); }
           if(c.open) c.emit("data",m.m); } };
-      sock.onclose=ev=>{ if(sock!==ws) return; clearInterval(pingT); dropAll(); if(closedByUs||P.destroyed) return;
+      sock.onclose=ev=>{ if(sock!==ws||sock._dead) return; live=null; clearInterval(pingT); dropAll(); if(closedByUs||P.destroyed) return;
         if(ev.code===4001){ P.destroyed=true; P.emit("error",{type:"unavailable-id"}); return; }
         if(ev.code===4003){ P.destroyed=true; P.emit("error",{type:"invalid-key"}); return; }
         P.disconnected=true; P.emit("disconnected"); };
@@ -266,10 +294,10 @@ function RelayPeer(id,opts){
       const C=mkEmitter({open:false,send(m){ try{ if(sock.readyState===1) sock.send(JSON.stringify(m)); }catch(e){} },close(){ try{ sock.close(); }catch(e){} }});
       let sock; try{ sock=new WebSocket(relayWs(server)+"?role=student&room="+encodeURIComponent(room)); }catch(e){ setTimeout(()=>P.emit("error",{type:"network"}),0); return C; }
       let ready=false;
-      sock.onmessage=ev=>{ if(ev.data==="pong") return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
-        if(!ready&&m&&m.sys==="ready"){ ready=true; C.open=true; keepAlive(sock); C.emit("open"); return; }
+      sock.onmessage=ev=>{ if(sock._dead) return; if(ev.data==="pong"){ gotPong(sock); return; } let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+        if(!ready&&m&&m.sys==="ready"){ ready=true; C.open=true; keepAlive(sock,()=>{ if(C.open){ C.open=false; C.emit("close"); } }); C.emit("open"); return; }
         if(ready) C.emit("data",m); };
-      sock.onclose=ev=>{ clearInterval(pingT); const was=C.open; C.open=false;
+      sock.onclose=ev=>{ if(sock._dead) return; if(live&&live.sock===sock){ live=null; clearInterval(pingT); } const was=C.open; C.open=false;
         if(!ready&&ev.code===4004){ P.emit("error",{type:"peer-unavailable"}); return; }
         if(was) C.emit("close"); else P.emit("error",{type:"network"}); };
       sock.onerror=()=>{};
@@ -403,6 +431,26 @@ function startStudent(){ bindCert();
       for(const size of [224,192,160,128]){ const cv=document.createElement("canvas"); cv.width=cv.height=size; cv.getContext("2d").drawImage(im,sx,sy,sd,sd,0,0,size,size);
         for(const q of [.72,.6,.5,.42,.34]){ const d=cv.toDataURL("image/jpeg",q); if(d.length<=13500) return d; } }
       return null; } catch(e){ return null; } finally{ URL.revokeObjectURL(url); } }
+  function rGrp(G){ const B=$("rGrpBody"); if(!B) return; B.innerHTML=""; G=G||{n:0};
+    const btn=(t,c,cls)=>{ const b=document.createElement("button"); b.type="button"; b.className="b "+(cls||"")+" rgbtn"; b.textContent=t; b.onclick=()=>cmd(c); B.appendChild(b); return b; };
+    if(G.open){ if(G.anim){ const p=document.createElement("p"); p.className="hint"; p.textContent="Sorteando…"; B.appendChild(p); btn("Mostrar todo","grpskip","ghost"); return; }
+      const ol=document.createElement("ol"); ol.className="rgol"; const o=Array.isArray(G.o)?G.o.slice(0,40):[], dn=Array.isArray(G.done)?G.done:[], cur=o.findIndex((x,i)=>!dn.includes(i));
+      o.forEach((t,i)=>{ const li=document.createElement("li"); li.className=dn.includes(i)?"done":i===cur?"now":""; li.innerHTML="<i></i><span></span>"; li.querySelector("i").textContent=dn.includes(i)?"✓":String(i+1); li.querySelector("span").textContent=lvClean(t,120); ol.appendChild(li); });
+      B.appendChild(ol); if(cur>=0) btn("✓ Terminó · siguiente grupo","grpnext","go"); btn("Cerrar en pantalla","grpclose","ghost"); return; }
+    if((+G.n||0)<2){ const p=document.createElement("p"); p.className="hint"; p.textContent="Prepara los grupos en la computadora (botón «Orden de exposición») y luego sortéalos desde aquí."; B.appendChild(p); if(G.has) btn("Ver el último sorteo","grpshow","ghost"); return; }
+    btn(`🎲 Sortear el orden (${+G.n} grupos)`,"grpdraw","pick"); if(G.has) btn("Ver el último sorteo","grpshow","ghost"); }
+  let TMS=null, tmRaf=0;
+  const tmF=ms=>{ const up=TMS&&TMS.mode==="up", s=up?Math.floor(ms/1000):Math.max(0,Math.ceil(ms/1000)), m=Math.floor(s/60); return m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`:`${m}:${String(s%60).padStart(2,"0")}`; };
+  function tmSet(d){ TMS=d&&!d.off?{mode:d.mode==="up"?"up":"down",ms:+d.ms||0,dur:+d.dur||0,paused:!!d.paused,fin:!!d.fin,at:performance.now()}:null; tmLoop(); }
+  function tmCur(){ if(!TMS) return 0; const e=TMS.paused||TMS.fin?0:performance.now()-TMS.at; return TMS.mode==="up"?TMS.ms+e:Math.max(0,TMS.ms-e); }
+  function tmLoop(){ cancelAnimationFrame(tmRaf); const el=$("sTm"), ctl=!!LV_CTL;
+    if(ctl){ $("rTmOff").hidden=!!TMS; $("rTmOn").hidden=!TMS; }
+    if(!TMS){ el.hidden=true; return; }
+    const ms=tmCur(), txt=TMS.fin?"0:00":tmF(ms), lbl=TMS.fin?"¡Tiempo!":TMS.paused?"En pausa":TMS.mode==="up"?"Cronómetro":"Quedan";
+    if(ctl){ $("rTmNum").textContent=txt; $("rTmLbl").textContent=lbl; $("rTmP").textContent=TMS.paused?"▶ Reanudar":"⏸ Pausar"; $("rTmA").hidden=TMS.mode==="up"; }
+    else { el.hidden=false; el.querySelector("span").textContent=lbl; el.querySelector("b").textContent=txt; const f=TMS.dur?ms/TMS.dur:1;
+      el.classList.toggle("warn",TMS.mode==="down"&&f<=.25&&ms>10000); el.classList.toggle("crit",TMS.mode==="down"&&ms<=10000&&!TMS.fin); el.classList.toggle("done",TMS.fin||(TMS.mode==="down"&&ms<=0)); }
+    if(!TMS.paused&&!TMS.fin) tmRaf=requestAnimationFrame(()=>setTimeout(tmLoop,200)); }
   let LB=null, lbI=null, lbT=0, lbWasOn=false;
   function renderLobby(){ const c=$("sLobby"); if(!LB||!LB.on||!myFull){ if(lbWasOn&&LB&&!LB.on){ sToast("¡Empieza la clase!"); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} } lbWasOn=false; c.hidden=true; return; }
     lbWasOn=true; c.hidden=false; c.innerHTML="";
@@ -497,6 +545,7 @@ function startStudent(){ bindCert();
       $("sMeta").textContent=`Nv ${+d.lvl||1} · ${lvClean(d.title,30)} · ${+d.xp||0} XP`; $("sBar").style.width=((+d.inLv||0)*10)+"%";
       if(d.gain>0){ sToast("+"+d.gain+" XP"); tone(1319,.12,.12,"triangle"); } else if(d.gain<0) sToast(d.gain+" XP");
       st("✓ Sala verificada · conectado como "+myFull.split(" ")[0]+". Lo que envíes aparece en la pantalla del profesor."); }
+    else if(m.t==="timer"){ if(!LV_CTL) tmSet(d); }
     else if(m.t==="lobby"&&d){ LB=d; lbI=null; renderLobby(); }
     else if(m.t==="repr"&&d&&LB&&Array.isArray(LB.ans)){ const i=+d.i; if(i>=0&&i<LB.ans.length){ LB.ans[i]={a:+d.a,c:+d.c}; lbI=i; renderLobby(); if(d.ok){ tone(988,.12,.12,"triangle"); tone(1319,.18,.12,"triangle",.1); } else { tone(330,.18,.1,"sine"); }
         clearTimeout(lbT); lbT=setTimeout(()=>{ lbI=null; renderLobby(); },1500); } }
@@ -543,7 +592,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.03";
+  const AA_VER="2026.12.06";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -557,6 +606,7 @@ function startStudent(){ bindCert();
     rRoster=Array.isArray(d.roster)?d.roster.slice(0,200):[]; $("rDir").disabled=!rRoster.length||d.free===false; if(!$("rDirCard").hidden) rDirList();
     $("rStart").hidden=!d.lobby; $("rStart").textContent=d.lobby?`▶ Empezar clase · ${+d.lbn||0}${d.lbof?" de "+(+d.lbof):""} conectados`:"▶ Empezar clase";
     $("rMkOff").hidden=!!d.chq; $("rMkOn").hidden=!d.chq; if(d.chq) $("rMkOn").querySelector("span").textContent=`Respuestas a la pregunta oral ${+d.chq.n||1}${d.chq.q?": «"+lvClean(d.chq.q,200)+"»":""} · ${+d.chq.c||0} ${+d.chq.c===1?"mensaje":"mensajes"}`;
+    tmSet(d.tm); rGrp(d.grp);
     $("rShh").textContent=d.shh?"🤫 Quitar silencio":"🤫 Pedir silencio"; $("rShh").classList.toggle("on",!!d.shh);
     $("rQr").textContent=d.qr?"Ocultar QR":"QR en pantalla"; $("rQr").classList.toggle("on",!!d.qr);
     $("rBlack").textContent=d.black?"Volver a mostrar":"Pantalla negra"; $("rBlack").classList.toggle("on",!!d.black);
@@ -580,6 +630,8 @@ function startStudent(){ bindCert();
   $("rMkGo").onclick=()=>{ if(send("remote",{tok:LV_CTL,cmd:"mkstart",q:$("rMkIn").value.trim().slice(0,200)})){ $("rMkIn").value=""; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} } else sToast("Sin conexión"); };
   $("rMkIn").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $("rMkGo").click(); } };
   $("rMkEnd").onclick=()=>cmd("mkend");
+  document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{ const v=b.dataset.tm; if(!send("remote",v==="up"?{tok:LV_CTL,cmd:"tmup"}:{tok:LV_CTL,cmd:"tmdown",s:+v})) sToast("Sin conexión"); else { try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){} } });
+  $("rTmP").onclick=()=>cmd("tmpause"); $("rTmA").onclick=()=>{ if(!send("remote",{tok:LV_CTL,cmd:"tmadd",s:30})) sToast("Sin conexión"); }; $("rTmS").onclick=()=>cmd("tmstop");
     let sx=null,sy=0; const nav=$("rNav"); nav.addEventListener("touchstart",e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
     nav.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){ e.preventDefault(); cmd(dx<0?"next":"prev"); } }); }
   function chat(q){ const text=lvClean($("sIn").value,200); if(!text||(S&&S.paused)) return; const now=Date.now(); if(now-lastSend<1500){ sToast("Espera un momento"); return; } lastSend=now;
