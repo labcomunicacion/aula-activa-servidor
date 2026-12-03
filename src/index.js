@@ -36,6 +36,8 @@ export default {
   }
 };
 
+const HOST_STALE = 150000;
+
 export class Sala extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -45,7 +47,21 @@ export class Sala extends DurableObject {
   }
 
   att(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
-  host() { return this.ctx.getWebSockets("host").find(ws => this.att(ws).ok) || null; }
+  // ¿Sigue vivo el docente? Su página manda "ping" cada 25-60 s. Si pasan más de 2,5 min sin señal,
+  // la conexión es un "zombi" (laptop suspendida, WiFi caído): se cierra para no dejar a los alumnos esperando.
+  alive(ws) {
+    const a = this.att(ws); let t = a.t || 0;
+    try { const r = this.ctx.getWebSocketAutoResponseTimestamp && this.ctx.getWebSocketAutoResponseTimestamp(ws); if (r) t = Math.max(t, +r); } catch (e) {}
+    return Date.now() - t < HOST_STALE;
+  }
+  host() {
+    for (const ws of this.ctx.getWebSockets("host")) {
+      if (!this.att(ws).ok) continue;
+      if (this.alive(ws)) return ws;
+      this.shut(ws, 4006, "Sin señal del docente");
+    }
+    return null;
+  }
   students() { return this.ctx.getWebSockets("student"); }
   send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (e) {} }
   shut(ws, code, why) { try { ws.close(code, why); } catch (e) {} }
@@ -83,7 +99,7 @@ export class Sala extends DurableObject {
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== "string" || raw.length > MAX_MSG) return;
-    if (raw === "ping") { try { ws.send("pong"); } catch (e) {} return; }
+    if (raw === "ping") { try { ws.send("pong"); } catch (e) {} const p = this.att(ws); if (p.role === "host") { p.t = Date.now(); ws.serializeAttachment(p); } return; }
     const a = this.att(ws);
     if (this.limited(ws, a)) return;
     let msg; try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -92,7 +108,7 @@ export class Sala extends DurableObject {
     if (a.role === "host" && !a.ok) {
       if (msg.sys !== "auth") return;
       if (!(await this.verifyHost(a, msg))) { this.shut(ws, 4003, "Firma del docente no válida"); return; }
-      a.ok = true; ws.serializeAttachment(a);
+      a.ok = true; a.t = Date.now(); ws.serializeAttachment(a);
       for (const other of this.ctx.getWebSockets("host")) if (other !== ws && this.att(other).ok) this.shut(other, 4001, "La sala se abrió en otra ventana");
       this.send(ws, { sys: "ok" });
       // Un docente nuevo (o que recargó la página): los alumnos se reconectan y vuelven a verificar la sala.
