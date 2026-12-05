@@ -176,6 +176,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rbk{display:flex;flex-direction:column;gap:10px;margin-top:14px}.rbk h2{margin:0}.rbkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rbkg .b{min-height:52px;font-size:15px!important;padding:6px}
 .rbk .ok{color:#6ee7b7}.rbk .warn{color:#fbbf24}
 .rhlsig{display:block;padding:4px 8px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a;font-size:12.5px;line-height:1.35}
+.scode{display:flex;flex-direction:column;gap:10px}.scode h2{margin:0}.scode .bad{color:#fda4af;font-weight:700}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -184,6 +185,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 <section class="stu" id="stuView">
   <div><span class="label">En vivo</span><h1 id="sTitle">Aula Activa</h1><p class="hint" id="sStatus">Conectando con la clase…</p></div>
   <div class="scard" id="sPick" hidden><h2>¿Quién eres?</h2><input id="sSearch" placeholder="Busca tu nombre" autocomplete="off" aria-label="Buscar tu nombre"><ul class="sroster" id="sRoster"></ul></div>
+  <div class="scard scode" id="sCode" hidden><h2 id="sCodeH">Ingresa tu código de alumno</h2>
+    <form id="sCodeF" class="swords"><input id="sCodeIn" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Tu código de alumno" aria-describedby="sCodeMsg" placeholder="Tu código de alumno"><button class="b pick">Entrar</button></form>
+    <p class="hint" id="sCodeMsg" role="status">Es tu código de la universidad (el mismo de Canvas). Este equipo lo recordará.</p>
+    <button class="undo" id="sCodeBack" type="button">No soy yo · volver a la lista</button></div>
   <div id="sMain" hidden style="display:flex;flex-direction:column;gap:14px">
     <div class="scard scert" id="sCertCard" hidden><span class="scerti" aria-hidden="true">🎓</span><div><b>Tu certificado de hoy está listo</b><small>Descárgalo o compártelo cuando quieras.</small></div><button class="b pick" id="sCertOpen" type="button">Ver</button></div>
     <div class="sturn" id="sTurn" hidden role="status" aria-live="assertive"><small id="sTurnTag"></small><b id="sTurnTxt"></b><span id="sTurnReto"></span></div>
@@ -227,7 +232,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
     <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
     <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
-  <p class="foot">Aula Activa nunca te pedirá contraseñas ni datos personales. <span id="aaVer">v2026.12.13</span></p>
+  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.15</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -437,19 +442,27 @@ function startStudent(){ bindCert();
     }catch(e){ return false; } }
   let dev=store.get("cuentaExplosiva.dispositivo"); if(!dev){ dev=Math.random().toString(36).slice(2,12); store.set("cuentaExplosiva.dispositivo",dev); }
   const meK="cuentaExplosiva.yo@"+LV_SALA; let myFull=store.get(meK)||"", roster=[], conn=null, S=null, counts=null, myVote=null, hand=false, timer=0, lastSend=0;
-  const seen=new Set();
+  const seen=new Set(); let lastTry="", req=[], tryCode="";
+  /* clave fuera de "cuentaExplosiva.": si docente.html se abre en el mismo sitio, no entra en la cuenta del docente */
+  const codeK=f=>"aulaactiva.codigo@"+LV_SALA+"|"+f;
   const send=(t,d)=>{ try{ if(conn&&conn.open){ conn.send({t,d}); return true; } }catch(e){} return false; };
   function sToast(t){ document.querySelectorAll(".stoast").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="stoast"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
   EMO.forEach(e=>{ const b=document.createElement("button"); b.type="button"; b.className="b"; b.textContent=e; b.setAttribute("aria-label","Reacción "+e);
     b.onclick=()=>{ const now=Date.now(); if(now-(b._t||0)<350||now-(window._lr||0)<200) return; b._t=now; window._lr=now; send("react",{e}); makeFly($("sFx"),e,"Tú"); b.animate&&b.animate([{transform:"scale(.85)"},{transform:"scale(1)"}],{duration:200}); }; $("sReacts").appendChild(b); });
-  function showPick(msg){ $("sMain").hidden=true; $("sPick").hidden=false; if(msg) st(msg); renderRoster(); }
+  function hello(f,code){ code=code||store.get(codeK(f))||""; tryCode=code; send("hello",code?{full:f,dev,code}:{full:f,dev}); }
+  function askCode(f,msg,bad){ $("sMain").hidden=true; $("sPick").hidden=true; $("sCode").hidden=false; $("sCodeH").textContent="Hola, "+f.split(" ")[0]+": ingresa tu código de alumno";
+    const mm=$("sCodeMsg"); mm.textContent=msg||"Es tu código de la universidad (el mismo de Canvas). Este equipo lo recordará."; mm.classList.toggle("bad",!!bad);
+    const i=$("sCodeIn"); if(bad) i.select(); else i.value=""; st("Falta un paso para entrar."); setTimeout(()=>i.focus(),50); }
+  $("sCodeF").onsubmit=e=>{ e.preventDefault(); const v=$("sCodeIn").value.trim(); if(!v){ $("sCodeIn").focus(); return; } if(!myFull) return; st("Comprobando tu código…"); hello(myFull,v); };
+  $("sCodeBack").onclick=()=>{ $("sCode").hidden=true; myFull=""; store.del(meK); showPick("Elige tu nombre de la lista."); $("sSearch").value=""; renderRoster(); };
+  function showPick(msg){ $("sMain").hidden=true; $("sCode").hidden=true; $("sPick").hidden=false; if(msg) st(msg); renderRoster(); }
   function renderRoster(){ const q=fold($("sSearch").value).split(/\s+/).filter(Boolean), ul=$("sRoster"); ul.innerHTML="";
     const list=roster.filter(f=>q.every(w=>fold(f).includes(w)));
     if(!list.length){ const li=document.createElement("li"); li.className="hint"; li.textContent=roster.length?"No encuentro ese nombre. Revisa cómo está escrito o avísale al profesor.":"Esperando la lista de la clase…"; ul.appendChild(li); return; }
     list.forEach(f=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button"; b.innerHTML=`<span class="av">${avatar(f)}</span><span></span>`; b.lastChild.textContent=f;
-      b.onclick=()=>{ myFull=f; store.set(meK,f); st("Entrando…"); send("hello",{full:f,dev}); }; li.appendChild(b); ul.appendChild(li); }); }
+      b.onclick=()=>{ myFull=f; lastTry=f; store.set(meK,f); if(req.includes(f)&&!store.get(codeK(f))){ askCode(f); return; } st("Entrando…"); hello(f); }; li.appendChild(b); ul.appendChild(li); }); }
   $("sSearch").oninput=renderRoster;
-  $("sNotMe").onclick=()=>{ myFull=""; store.del(meK); if(hand){ send("hand",{up:false}); hand=false; updHand(); } showPick("Elige tu nombre de la lista."); $("sSearch").value=""; renderRoster(); $("sSearch").focus(); };
+  $("sNotMe").onclick=()=>{ if(myFull) store.del(codeK(myFull)); myFull=""; store.del(meK); if(hand){ send("hand",{up:false}); hand=false; updHand(); } showPick("Elige tu nombre de la lista."); $("sSearch").value=""; renderRoster(); $("sSearch").focus(); };
   function addMsg(m){ if(!m||!m.id||seen.has(m.id)) return; seen.add(m.id); const box=$("sMsgs"), d=document.createElement("div"); d.className="lm"+(m.q?" q":"");
     const b=document.createElement("b"); b.textContent=(m.q?"Pregunta · ":"")+lvClean(m.name,40); d.append(b,document.createTextNode(lvClean(m.text,200)));
     const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(atB) box.scrollTop=box.scrollHeight;
@@ -627,6 +640,11 @@ function startStudent(){ bindCert();
     if(m.t==="proof"){ checkProof(m.d||{}).then(ok=>{ clearTimeout(vT); if(!ok){ fake(); return; } verified=true; vFails=0; const q=queue; queue=[]; q.forEach(onData); }); return; }
     if(queue.length<200) queue.push(m); }
   function onData(m){ if(!m||typeof m!=="object") return; const d=m.d;
+    /* la laptop pregunta si este dispositivo sigue aquí (otro dispositivo quiere entrar con el mismo nombre) */
+    if(m.t==="probe"){ if(!LV_CTL&&myFull&&d) send("probeok",{n:String(d.n||"").slice(0,20)}); return; }
+    if(m.t==="kicked"&&!LV_CTL){ failed=true; clearTimeout(timer); clearTimeout(vT); try{ conn&&conn.close(); }catch(e){}
+      if(hand){ hand=false; updHand(); } $("sMain").hidden=true; $("sPick").hidden=true; $("sTitle").textContent="Sesión abierta en otro dispositivo";
+      st("Entraste a la clase desde otro dispositivo, así que esta pantalla se desconectó. Si quieres volver a usar este, recarga la página."); return; }
     if(m.t==="hi"&&d&&LV_CTL){ if(d.title) $("sTitle").textContent=lvClean(d.title,90); send("remote",{tok:LV_CTL,cmd:"hi"}); return; }
     if(m.t==="rstate"&&d&&LV_CTL){ rRender(d); return; }
     if(m.t==="rdenied"&&LV_CTL){ $("rView").hidden=true; $("sTitle").textContent="Control remoto"; st("⚠ Este control ya no es válido. En tu computadora abre «Control remoto» y escanea el código nuevo."); return; }
@@ -634,8 +652,10 @@ function startStudent(){ bindCert();
     if(m.t==="shh"&&!LV_CTL){ const on=!!(d&&d.on); $("sShh").hidden=!on; if(on){ try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){} } return; }
     if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="preturn"||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
-      if(myFull&&roster.includes(myFull)) send("hello",{full:myFull,dev}); else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
-    else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull) return; myAj=!!d.aj; if(myAj){ awayPend=null; awayAt=0; awayCtx=null; try{ localStorage.removeItem("aaAway"); }catch(e){} } $("sPick").hidden=true; $("sMain").hidden=false; if(awayPend){ const ap=awayPend; awayPend=null; setTimeout(()=>{ if(ap.ms>=1500) awayReport(ap.ms,ap.c); },500); } $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
+      req=Array.isArray(d.req)?d.req.map(x=>lvClean(x,140)):[];
+      if(myFull&&roster.includes(myFull)){ lastTry=myFull; if(req.includes(myFull)&&!store.get(codeK(myFull))) askCode(myFull); else hello(myFull); } else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
+    else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull){ if(d.full&&d.full===lastTry&&!LV_CTL){ myFull=d.full; store.set(meK,myFull); } else return; }
+      $("sCode").hidden=true; if(tryCode&&req.includes(myFull)) store.set(codeK(myFull),tryCode); myAj=!!d.aj; if(myAj){ awayPend=null; awayAt=0; awayCtx=null; try{ localStorage.removeItem("aaAway"); }catch(e){} } $("sPick").hidden=true; $("sMain").hidden=false; if(awayPend){ const ap=awayPend; awayPend=null; setTimeout(()=>{ if(ap.ms>=1500) awayReport(ap.ms,ap.c); },500); } $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
       $("sMeta").textContent=`Nv ${+d.lvl||1} · ${lvClean(d.title,30)} · ${+d.xp||0} XP`; $("sBar").style.width=((+d.inLv||0)*10)+"%";
       if(d.gain>0){ sToast("+"+d.gain+" XP"); tone(1319,.12,.12,"triangle"); } else if(d.gain<0) sToast(d.gain+" XP");
       st("✓ Sala verificada · conectado como "+myFull.split(" ")[0]+". Lo que envíes aparece en la pantalla del profesor."); }
@@ -644,7 +664,9 @@ function startStudent(){ bindCert();
     else if(m.t==="lobby"&&d){ LB=d; if(d.ext&&+d.left) LB.end=Date.now()+(+d.left); lbI=null; renderLobby(); }
     else if(m.t==="repr"&&d&&LB&&Array.isArray(LB.ans)){ const i=+d.i; if(i>=0&&i<LB.ans.length){ LB.ans[i]={a:+d.a,c:+d.c}; lbI=i; lbSel=null; renderLobby(); if(d.ok){ tone(988,.12,.12,"triangle"); tone(1319,.18,.12,"triangle",.1); } else { tone(330,.18,.1,"sine"); }
         clearTimeout(lbT); lbT=setTimeout(()=>{ lbI=null; renderLobby(); },1500); } }
-    else if(m.t==="denied"){ myFull=""; store.del(meK); showPick(lvClean(d&&d.why,160)||"No se pudo entrar."); }
+    else if(m.t==="needcode"&&d&&!LV_CTL){ const f=lvClean(d.full,140); if(!f) return; myFull=f; lastTry=f; store.del(codeK(f));
+      askCode(f,d.bad?"Ese código no coincide."+(+d.left>0?` Te quedan ${+d.left} ${+d.left===1?"intento":"intentos"}.`:"")+" Revísalo o avísale al profesor.":"",!!d.bad); }
+    else if(m.t==="denied"){ if(myFull) store.del(codeK(myFull)); myFull=""; store.del(meK); showPick(lvClean(d&&d.why,200)||"No se pudo entrar."); }
     else if(m.t==="chat") addMsg(d);
     else if(m.t==="history"&&Array.isArray(d)) d.forEach(addMsg);
     else if(m.t==="state"){ S=d&&typeof d==="object"?d:null; if(S&&S.title) $("sTitle").textContent=lvClean(S.title,90);
@@ -690,7 +712,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.13";
+  const AA_VER="2026.12.15";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }

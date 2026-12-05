@@ -3024,7 +3024,7 @@ function lvOnHost(m,c){
   if(m.t==="hello"){
     const s=stuBy(lvClean(d.full,140)), dev=lvClean(d.dev,24);
     if(!s){ lvSend(c,"denied",{why:"Ese nombre no está en la lista de la clase."}); return; }
-    if([...LV.conns].some(x=>x!==c&&x._full===s.full&&x._dev!==dev)){ lvSend(c,"denied",{why:"Ese nombre ya está conectado desde otro dispositivo. Avísale al profesor."}); lvSys("Alguien intentó entrar como "+s.full+" desde otro dispositivo."); return; }
+    if([...LV.conns].some(x=>x!==c&&x._full===s.full&&x._dev!==dev)){ lvSend(c,"denied",{why:"Ese nombre ya está conectado desde otro dispositivo. Avísale al profesor: puede dejarte entrar desde su computadora."}); lvSys("Alguien intentó entrar como "+s.full+" desde otro dispositivo."); return; }
     c._full=s.full; c._dev=dev; const first=!LV.joined.has(s.full); LV.joined.add(s.full);
     lvAttend(s); lvSend(c,"me",lvMe(s)); if(first) lvSys(s.full+" se conectó"); lvUpd();
     if(LV.certOn&&typeof sendCertTo==="function") setTimeout(()=>sendCertTo(s),300);
@@ -4103,7 +4103,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.13";
+const AA_VER="2026.12.15";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */
@@ -5302,6 +5302,87 @@ const _lvHandsHd=lvHands; lvHands=function(){ _lvHandsHd();
     const sm=document.createElement("small"); sm.className="hdt"; sm.dataset.hft=f; sp.appendChild(sm); });
   hdTick(); if(!hdT) hdT=setInterval(hdTick,1000);
   if(fresh.length){ hdBurst(fresh[fresh.length-1][0]); try{ wrap.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} } };
+
+/* ================= Alumno que cambia de dispositivo o pierde la señal =================
+   Si un celular pierde la señal, su conexión vieja puede seguir "viva" varios minutos y bloquear su nombre.
+   1) Automático: antes de rechazar, la laptop pregunta al dispositivo anterior si sigue ahí. Si no contesta en 4 s,
+      se libera y el alumno entra desde el nuevo. Si contesta (de verdad está conectado), se rechaza como antes.
+   2) Manual: el docente puede "Dejar entrar" desde el aviso del panel, o "Liberar conexión" desde la ficha del alumno. */
+const DUP=new Map();
+function lvDropConns(full,keep){ let n=0;
+  [...LV.conns].forEach(x=>{ if(x!==keep&&x._full===full){ x._gone=true; lvSend(x,"kicked",{}); LV.conns.delete(x); setTimeout(()=>{ try{ x.close(); }catch(e){} },400); n++; } });
+  if(n) lvUpd(); return n; }
+(function(){ const st=document.createElement("style"); st.textContent=`
+#lvDup{display:flex;flex-direction:column;gap:8px;margin:8px 0}#lvDup:empty{display:none}
+.lvdup{padding:10px 12px;border-radius:14px;border:2px solid #fbbf24;background:rgba(251,191,36,.13);display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4}
+.lvdup b{font-size:15px}.lvdup .acts{display:flex;gap:6px}.lvdup .acts .b{flex:1;padding:9px 10px;font-size:14px}
+.fdup{width:100%;margin-top:8px}`; document.head.appendChild(st);
+  const d=document.createElement("div"); d.id="lvDup"; d.setAttribute("aria-live","polite"); $("lvHandsWrap").before(d);
+  const b=document.createElement("button"); b.type="button"; b.className="b fdup"; b.id="fDup"; b.hidden=true; b.setAttribute("data-private","");
+  b.textContent="🔓 Liberar conexión (si cambió de celular o perdió señal)";
+  b.onclick=()=>{ const s=fStu; if(!s) return; const n=lvDropConns(s.full); DUP.delete(s.full); dupRender(); b.hidden=true;
+    toast(n?"Conexión liberada: "+(s.first||s.full)+" ya puede entrar desde cualquier dispositivo":"No tenía ninguna conexión abierta"); };
+  $("fAtt").parentNode.insertBefore(b,document.querySelector(".fajs")?document.querySelector(".fajs").nextSibling:$("fAtt").nextSibling);
+})();
+const _openFichaDup=openFicha; openFicha=function(s){ _openFichaDup(s); const b=$("fDup"); if(b&&s) b.hidden=!(LV.peer&&lvConnsOf(s.full).length); };
+function dupLetIn(full){ const P=DUP.get(full); DUP.delete(full); lvDropConns(full,P&&P.c); const s=stuBy(full), nm=s?(s.first||s.full):full;
+  if(P&&P.c&&P.c.open!==false&&LV.conns.has(P.c)){ P.c._dupOk=true; lvOnHost({t:"hello",d:{full,dev:P.dev}},P.c); P.c._dupOk=false; toast("✓ "+nm+" entró desde su nuevo dispositivo"); }
+  else toast("Liberado: pídele a "+nm+" que vuelva a elegir su nombre");
+  dupRender(); }
+function dupRender(){ const box=$("lvDup"); if(!box) return; box.innerHTML=""; const now=Date.now();
+  [...DUP.entries()].forEach(([full,P])=>{ if(now-P.at>5*60e3||P.c.open===false){ DUP.delete(full); return; }
+    const w=document.createElement("div"); w.className="lvdup"; w.innerHTML='<div><b></b><br><span class="why"></span></div><div class="acts"><button class="b pick" type="button">Dejar entrar</button><button class="b ghost" type="button">Ignorar</button></div>';
+    w.querySelector("b").textContent="⚠ "+full; w.querySelector(".why").textContent=P.why||"quiere entrar desde otro dispositivo, pero su conexión anterior sigue activa. Si cambió de celular o a la PC, déjalo entrar."; const [ok,no]=w.querySelectorAll("button"); ok.onclick=()=>dupLetIn(full); no.onclick=()=>{ DUP.delete(full); dupRender(); };
+    box.appendChild(w); }); }
+setInterval(()=>{ if(DUP.size) dupRender(); },30000);
+const _lvOnHostDup=lvOnHost; lvOnHost=function(m,c){
+  if(c&&c._gone) return;
+  if(m&&m.t==="probeok"){ if(c&&c._probeN&&m.d&&m.d.n===c._probeN) c._probeOk=true; return; }
+  if(m&&m.t==="hello"&&c&&c._ok&&!c._dupOk&&m.d){
+    const s=stuBy(lvClean(m.d.full,140)), dev=lvClean(m.d.dev,24);
+    const olds=s?[...LV.conns].filter(x=>x!==c&&x._full===s.full&&x._dev!==dev):[];
+    if(olds.length){ if(c._probing) return; c._probing=true; const n=Math.random().toString(36).slice(2,10);
+      olds.forEach(x=>{ x._probeN=n; x._probeOk=false; lvSend(x,"probe",{n}); });
+      setTimeout(()=>{ c._probing=false; if(c.open===false||!LV.conns.has(c)) return;
+        if(olds.some(x=>x._probeOk&&LV.conns.has(x))){ DUP.set(s.full,{c,dev,at:Date.now()}); dupRender(); tone(660,.12,.1,"triangle"); _lvOnHostDup(m,c); return; }
+        lvDropConns(s.full,c); lvSys(s.full+" volvió a entrar desde otro dispositivo."); c._dupOk=true; lvOnHost(m,c); c._dupOk=false; },4000);
+      return; } }
+  _lvOnHostDup(m,c);
+  if(m&&m.t==="hello"&&c&&c._full&&DUP.has(c._full)){ DUP.delete(c._full); dupRender(); } };
+
+/* ================= Código de alumno al entrar (el SIS User ID que trae el CSV de Canvas) =================
+   Solo para alumnos vinculados con Canvas. Los códigos nunca salen de esta computadora: el celular manda lo que escribe
+   y aquí se compara. Si coincide, entra y se cierra cualquier conexión suya anterior (cambio de celular o de PC). */
+if(LVOPT.code===undefined){ LVOPT.code=true; saveLvOpt(); }
+(function(){ const l=document.createElement("label"); l.className="chk"; l.innerHTML='<input type="checkbox" id="lvOptCode"> Pedir el código de alumno (SIS User ID de Canvas) al entrar';
+  $("lvOptPoll").closest("label").before(l); $("lvOptCode").checked=LVOPT.code!==false;
+  $("lvOptCode").onchange=()=>{ LVOPT.code=$("lvOptCode").checked; saveLvOpt(); if(LV.peer) lvAll("hi",{title:appName(),roster:lvRoster()}); };
+})();
+const codeNorm=v=>{ let t=String(v||"").toLowerCase().replace(/[\s.\-_]/g,""); if(/^\d+$/.test(t)) t=t.replace(/^0+(?=\d)/,""); return t.slice(0,64); };
+function codesOf(full){ if(LVOPT.code===false) return []; const m=CANVAS.map&&CANVAS.map[full]; if(!m) return [];
+  const out=[m.sis,m.login,String(m.login||"").split("@")[0]].map(codeNorm).filter(Boolean); if(!out.length&&m.id) out.push(codeNorm(m.id)); return [...new Set(out)]; }
+const codeReq=()=>students.filter(s=>codesOf(s.full).length).map(s=>s.full);
+/* la lista que reciben los celulares indica quiénes deben escribir su código (nunca el código) */
+const _lvSendCode=lvSend; lvSend=function(c,t,d){ if(t==="hi"&&d&&typeof d==="object") d=Object.assign({},d,{req:codeReq()}); _lvSendCode(c,t,d); };
+const _lvAllCode=lvAll; lvAll=function(t,d){ if(t==="hi"&&d&&typeof d==="object") d=Object.assign({},d,{req:codeReq()}); _lvAllCode(t,d); };
+const CODE_FAIL=new Map();   // nombre -> {n, until}
+const _lvOnHostCode=lvOnHost; lvOnHost=function(m,c){
+  if(m&&m.t==="hello"&&c&&c._ok&&!c._gone&&!c._dupOk&&m.d){
+    const s=stuBy(lvClean(m.d.full,140)), codes=s?codesOf(s.full):[];
+    if(s&&codes.length){ const F=CODE_FAIL.get(s.full)||{n:0,until:0}, now=Date.now(), typed=codeNorm(m.d.code);
+      if(F.until>now){ lvSend(c,"denied",{why:`Demasiados intentos con el código de ${s.first||s.full}. Espera ${Math.ceil((F.until-now)/1000)} s o avísale al profesor.`}); return; }
+      if(!typed){ lvSend(c,"needcode",{full:s.full}); return; }
+      if(!codes.includes(typed)){ F.n++; if(F.n>=5){ F.n=0; F.until=now+60e3; } CODE_FAIL.set(s.full,F);
+        if(F.until>now){ lvSend(c,"denied",{why:"Demasiados intentos con un código equivocado. Espera un minuto o avísale al profesor."}); }
+        else lvSend(c,"needcode",{full:s.full,bad:1,left:5-F.n});
+        if(F.n===3||F.until>now){ DUP.set(s.full,{c,dev:lvClean(m.d.dev,24),at:now,why:"no logra ingresar su código de alumno. Si es él o ella, déjalo entrar."}); dupRender(); lvSys("Código equivocado al intentar entrar como "+s.full+"."); }
+        return; }
+      CODE_FAIL.delete(s.full);
+      /* código correcto: es el alumno. Se cierra su conexión anterior, si la hay, sin esperar */
+      const n=lvDropConns(s.full,c); if(n) lvSys(s.full+" volvió a entrar desde otro dispositivo.");
+      if(DUP.has(s.full)){ DUP.delete(s.full); dupRender(); }
+      c._dupOk=true; _lvOnHostCode(m,c); c._dupOk=false; return; } }
+  _lvOnHostCode(m,c); };
 </script>
 </body>
 </html>
