@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aula Activa</title>
+<script>/* candado: nada de la página se ve hasta ingresar la clave (ver "Pantalla con candado" al final) */
+(function(){ var ok=false; try{ var a=JSON.parse(sessionStorage.getItem("cuentaExplosiva.cuenta")||localStorage.getItem("cuentaExplosiva.cuenta")||"null"); ok=!!(a&&a.id&&sessionStorage.getItem("aaUnlock")===a.id); }catch(e){}
+  if(!ok) document.documentElement.className+=" aalock"; })();</script>
+<style>html.aalock body>*:not(#aaLock){display:none!important}html.aalock body{overflow:hidden}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
 <style>
@@ -4103,7 +4107,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.15";
+const AA_VER="2026.12.16";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */
@@ -5383,6 +5387,128 @@ const _lvOnHostCode=lvOnHost; lvOnHost=function(m,c){
       if(DUP.has(s.full)){ DUP.delete(s.full); dupRender(); }
       c._dupOk=true; _lvOnHostCode(m,c); c._dupOk=false; return; } }
   _lvOnHostCode(m,c); };
+
+/* ================= Borrar la sesión de hoy (clase activa) =================
+   Quita todo lo registrado HOY en esta clase: puntos, asistencia, notas, registro en vivo (chat, transcripción,
+   preguntas, reporte), historial, preguntas marcadas como lanzadas y sala de espera. La lista de alumnos y los días
+   anteriores no se tocan. Para los puntos usa una foto tomada al abrir la clase cada día (exacta); si hoy no hay
+   foto (primer día con esta versión), los descuenta con el historial de hoy. */
+const K_INI="cuentaExplosiva.inicioDia";
+if(!CLS_KEYS.includes("inicioDia")) CLS_KEYS.push("inicioDia");
+function dsSnap(){ try{ const S=JSON.parse(store.get(ck(K_INI))||"null"); if(S&&S.d===todayKey()) return; }catch(e){}
+  store.set(ck(K_INI),JSON.stringify({d:todayKey(),xp:JSON.stringify(XP)})); }
+dsSnap();
+const _loadClassDs=loadClass; loadClass=function(){ _loadClassDs(); dsSnap(); };
+const dsT0=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
+function dsSnapToday(){ try{ const S=JSON.parse(store.get(ck(K_INI))||"null"); return S&&S.d===todayKey()?JSON.parse(S.xp):null; }catch(e){ return null; } }
+/* sin foto: deshace con el historial de hoy */
+function dsFromHistory(){ const t0=dsT0(), H=HISTORY.filter(h=>h.t>=t0), D={};
+  const g=f=>D[f]||(D[f]={xp:0,picks:0,booms:0,vol:0});
+  const xs=H.filter(h=>h.k==="xp"&&h.f&&typeof h.p==="number");
+  H.filter(h=>h.k==="undo"&&h.f).forEach(u=>{ const p=parseFloat(String(u.d||"").replace("−","-").replace(/[^\d.+-]/g,""));
+    for(let i=xs.length-1;i>=0;i--){ const e=xs[i]; if(!e._u&&e.f===u.f&&e.t<=u.t&&(isNaN(p)||e.p===p)){ e._u=1; break; } } });
+  xs.forEach(e=>{ if(!e._u) g(e.f).xp+=e.p; delete e._u; });
+  H.forEach(h=>{ if(!h.f) return; if(h.k==="pick"||h.k==="reto"||h.k==="ronda") g(h.f).picks++; if(h.k==="ronda") g(h.f).booms++; if(h.k==="pick"&&h.d===ORIG.vol.d) g(h.f).vol++; });
+  return D; }
+function dsPlan(){ const t0=dsT0(), today=todayKey(), snap=dsSnapToday(), P={snap:!!snap,xp:0,stu:0,att:!!ATT[today],notes:0,hist:HISTORY.filter(h=>h.t>=t0).length,live:0,qs:0,lobby:false};
+  if(snap){ Object.keys(Object.assign({},XP,snap)).forEach(f=>{ const a=(XP[f]&&XP[f].xp)||0, b=(snap[f]&&snap[f].xp)||0; const A=XP[f]||{}, S=snap[f]||{}; if((A.xp||0)!==(S.xp||0)||(A.picks||0)!==(S.picks||0)||(A.booms||0)!==(S.booms||0)) P.stu++; P.xp+=a-b; }); }
+  else { const D=dsFromHistory(); Object.values(D).forEach(d=>{ if(d.xp||d.picks) P.stu++; P.xp+=d.xp; }); }
+  Object.values(NOTES).forEach(arr=>{ (arr||[]).forEach(n=>{ if(n.t>=t0) P.notes++; }); });
+  const V=vivo(); if(V[today]){ const D=V[today]; P.live=(D.ev||[]).length+(D.chat||[]).length+(D.tr||[]).length||1; }
+  const B=bank(); P.qs=Object.values(B.done||{}).filter(d=>d===today).length;
+  try{ const E=JSON.parse(store.get(ck(K_ESPERA))||"null"); P.lobby=!!(E&&E.d===today); }catch(e){}
+  return P; }
+function dsRun(){ const t0=dsT0(), today=todayKey(), snap=dsSnapToday();
+  if(LV.peer){ lvClose(); lvSys("Se borró la sesión de hoy: la sala se cerró."); }
+  /* puntos */
+  if(snap) XP=snap;
+  else { const D=dsFromHistory(); Object.entries(D).forEach(([f,d])=>{ const r=XP[f]; if(!r) return; r.xp=Math.max(0,(r.xp||0)-d.xp); r.picks=Math.max(0,(r.picks||0)-d.picks); r.booms=Math.max(0,(r.booms||0)-d.booms); if(r.vol) r.vol=Math.max(0,r.vol-d.vol); }); }
+  Object.values(XP).forEach(r=>{ if(r&&Array.isArray(r.days)) r.days=r.days.filter(d=>d!==today); });
+  students.forEach(s=>{ const r=rec(s); ACH.forEach(a=>{ try{ if(r.ach[a.id]&&!a.test(r)) delete r.ach[a.id]; }catch(e){} }); });
+  saveXP(); store.set(ck(K_INI),JSON.stringify({d:today,xp:JSON.stringify(XP)}));
+  /* asistencia, notas, historial */
+  if(ATT[today]){ delete ATT[today]; saveAtt(); }
+  Object.keys(NOTES).forEach(f=>{ NOTES[f]=(NOTES[f]||[]).filter(n=>!(n.t>=t0)); if(!NOTES[f].length) delete NOTES[f]; }); saveNotes();
+  HISTORY=HISTORY.filter(h=>h.t<t0); saveHist();
+  /* registro en vivo, banco, sala de espera */
+  const V=vivo(); if(V[today]){ delete V[today]; clearTimeout(vivoT); store.set(ck(K_VIVO),JSON.stringify(V)); } VIVO=null;
+  const B=bank(); Object.keys(B.done||{}).forEach(k=>{ if(B.done[k]===today) delete B.done[k]; }); saveBank(); BANK=null;
+  try{ const E=JSON.parse(store.get(ck(K_ESPERA))||"null"); if(E&&E.d===today) store.del(ck(K_ESPERA)); }catch(e){} LB=null;
+  loadClass(); if(typeof lvAnsRender==="function") try{ lvAnsRender(); }catch(e){}
+  toast("Sesión de hoy borrada en «"+curCls().name+"»",true,4200); }
+(function(){ const st=document.createElement("style"); st.textContent=`
+.dsSheet{max-width:500px}.dsSheet ul{margin:6px 0;padding-left:20px;line-height:1.6}.dsSheet p{margin:0;color:var(--muted);line-height:1.5}
+.dsSheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}.dsDel{background:#be123c!important;border-color:#be123c!important;color:#fff!important}
+.dsbtn{margin-top:6px}`; document.head.appendChild(st);
+  const ov=document.createElement("div"); ov.className="overlay"; ov.id="dsOv"; ov.hidden=true;
+  ov.innerHTML='<div class="sheet dsSheet acf" role="dialog" aria-modal="true" aria-labelledby="dsT"><h2 id="dsT">Borrar la sesión de hoy</h2><div id="dsBody"></div><div class="acts"><button class="b ghost" id="dsNo" type="button">Cancelar</button><button class="b dsDel" id="dsYes" type="button">Borrar la sesión de hoy</button></div></div>';
+  document.body.appendChild(ov); ov.addEventListener("click",e=>{ if(e.target===ov) ov.hidden=true; });
+  $("dsNo").onclick=()=>{ ov.hidden=true; };
+  $("dsYes").onclick=()=>{ ov.hidden=true; dsRun(); };
+  const open=()=>{ const P=dsPlan(), B=$("dsBody"), d=new Date().toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long"});
+    const li=[]; if(P.stu) li.push(`Puntos de hoy: ${P.xp>=0?"se quitan":"se devuelven"} <b>${Math.abs(P.xp)} XP</b> en ${P.stu} ${P.stu===1?"alumno":"alumnos"}${P.snap?"":" (calculado con el historial de hoy)"}`);
+    if(P.att) li.push("La asistencia de hoy"); if(P.notes) li.push(`${P.notes} ${P.notes===1?"nota escrita":"notas escritas"} hoy`);
+    if(P.live) li.push("El registro en vivo de hoy: chat, transcripción, preguntas y su reporte"); if(P.qs) li.push(`${P.qs} ${P.qs===1?"pregunta del banco vuelve":"preguntas del banco vuelven"} a estar sin lanzar`);
+    if(P.lobby) li.push("La sala de espera de hoy (llegadas y repaso)"); if(P.hist) li.push(`${P.hist} ${P.hist===1?"movimiento":"movimientos"} del historial de hoy`);
+    B.innerHTML=`<p>Clase <b></b> · ${d}</p>`+(li.length?`<ul>${li.map(x=>"<li>"+x+"</li>").join("")}</ul><p>La lista de alumnos y los días anteriores no se tocan.${LV.peer?" La sala en vivo se cerrará.":""} <b>No se puede deshacer.</b></p>`:"<p>Hoy no hay nada registrado en esta clase.</p>");
+    B.querySelector("p b").textContent=curCls().name; $("dsYes").hidden=!li.length; ov.hidden=false; setTimeout(()=>$(li.length?"dsNo":"dsNo").focus(),30); };
+  const mk=()=>{ const b=document.createElement("button"); b.type="button"; b.className="b ghost dsbtn"; b.setAttribute("data-private",""); b.textContent="🗑 Borrar la sesión de hoy"; b.onclick=open; return b; };
+  $("resetXP").after(mk());
+  const det=$("lvOptPoll").closest("details"); if(det) det.appendChild(mk());
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!ov.hidden){ ov.hidden=true; e.stopImmediatePropagation(); } },true);
+})();
+
+/* ================= Pantalla con candado =================
+   Al abrir docente.html no se ve nada salvo el ingreso de la clave de tu cuenta. En una computadora donde ya
+   entraste, la clave se comprueba aquí mismo (funciona sin internet). En otra, entra con tu cuenta del servidor.
+   Queda abierta mientras la pestaña siga abierta; "🔒" la bloquea al momento. */
+(function(){ const st=document.createElement("style"); st.textContent=`
+#aaLock{position:fixed;inset:0;z-index:999;display:none;place-items:center;padding:20px;background:radial-gradient(90% 70% at 20% 0%,rgba(139,92,246,.35),transparent 70%),radial-gradient(80% 60% at 100% 100%,rgba(255,79,163,.22),transparent 70%),#0b0a1f;color:#f1efff;font-family:var(--body,system-ui)}
+html.aalock #aaLock{display:grid}
+.aalk{text-transform:none;letter-spacing:normal;text-align:left;width:min(380px,100%);display:flex;flex-direction:column;gap:12px;padding:26px 22px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -30px rgba(139,92,246,.8)}
+.aalk h1{margin:0;font:800 26px/1.1 var(--display,system-ui)}.aalk p{margin:0;color:#a6a2d2;font-size:14px;line-height:1.45}
+.aalk input[type=password],.aalk input[type=text]{width:100%;box-sizing:border-box;font:17px var(--body,system-ui);padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#f1efff}
+.aalk .row{display:flex;gap:8px}.aalk .row input{flex:1}.aalk button{font:700 15px var(--body,system-ui);border-radius:12px;padding:12px 14px;min-height:46px;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#f1efff}
+.aalk button.go{background:linear-gradient(120deg,#8b5cf6,#22d3ee);border:0;color:#fff}.aalk button:disabled{opacity:.5;cursor:wait}
+.aalk button:focus-visible,.aalk input:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
+.aalk .msg{text-transform:none!important;letter-spacing:normal!important;font-weight:600;min-height:1.3em;font-size:14px;color:#fbbf24}.aalk label{display:flex;gap:8px;align-items:center;font-size:13.5px;color:#a6a2d2}.aalk label input{width:18px;height:18px;accent-color:#8b5cf6}
+.aalockbtn{height:42px;padding:0 12px!important}.aalockintro{position:fixed;top:max(16px,env(safe-area-inset-top,0px));right:calc(max(16px,env(safe-area-inset-right,0px)) + 112px);z-index:6;height:44px}`; document.head.appendChild(st);
+  const L=document.createElement("div"); L.id="aaLock"; L.setAttribute("role","dialog"); L.setAttribute("aria-modal","true"); L.setAttribute("aria-labelledby","aaLkT");
+  L.innerHTML=`<form class="aalk" id="aaLkF" autocomplete="on"><h1 id="aaLkT">Aula Activa</h1><p id="aaLkP"></p>
+    <input type="text" name="username" autocomplete="username" value="Aula Activa" hidden>
+    <div class="row"><input type="password" id="aaLkIn" autocomplete="current-password" aria-label="Clave" placeholder="Tu clave"><button type="button" id="aaLkEye" aria-label="Mostrar la clave" aria-pressed="false">👁</button></div>
+    <label id="aaLkShW" hidden><input type="checkbox" id="aaLkSh"> Computadora compartida: no guardar mis datos aquí al cerrar</label>
+    <button class="go" id="aaLkGo" type="submit">Entrar</button><div class="msg" id="aaLkMsg" role="status"></div>
+    <button type="button" id="aaLkNew" hidden>Crear mi cuenta con esta clave</button></form>`;
+  document.body.appendChild(L);
+  const msg=t=>{ $("aaLkMsg").textContent=t||""; };
+  $("aaLkP").textContent=AC?"Ingresa tu clave para abrir tu panel de docente.":"Ingresa la clave de tu cuenta para abrir tu panel de docente en esta computadora.";
+  $("aaLkShW").hidden=!!AC;
+  $("aaLkEye").onclick=()=>{ const i=$("aaLkIn"), on=i.type==="password"; i.type=on?"text":"password"; $("aaLkEye").setAttribute("aria-pressed",String(on)); $("aaLkEye").setAttribute("aria-label",on?"Ocultar la clave":"Mostrar la clave"); i.focus(); };
+  let fails=0, waitTo=0, pendD=null;
+  const unlock=id=>{ try{ sessionStorage.setItem("aaUnlock",id); }catch(e){} document.documentElement.classList.remove("aalock"); $("aaLkIn").value=""; msg(""); fails=0; };
+  $("aaLkF").onsubmit=async e=>{ e.preventDefault(); const pass=$("aaLkIn").value; if(!pass.trim()){ $("aaLkIn").focus(); return; }
+    if(Date.now()<waitTo){ msg(`Espera ${Math.ceil((waitTo-Date.now())/1000)} s para volver a intentar.`); return; }
+    const go=$("aaLkGo"); go.disabled=true; msg("Comprobando…"); $("aaLkNew").hidden=true;
+    try{ const D=await acDerive(pass);
+      if(AC){ if(D.id===AC.id&&D.tok===AC.tok){ unlock(AC.id); return; } throw new Error("Clave incorrecta."); }
+      const {r,j}=await acFetch(D);
+      if(r.status===404){ if(j.owned) throw new Error("Clave incorrecta."); pendD=D; $("aaLkNew").hidden=false; msg("Este servidor todavía no tiene una cuenta. Si es tu servidor, crea tu cuenta con esta clave."); return; }
+      if(r.status===403) throw new Error("Clave incorrecta.");
+      if(!r.ok) throw new Error(j.error||("No se pudo conectar con tu servidor ("+r.status+")."));
+      let obj; try{ obj=await acUnpack(j.blob,D.k); }catch(x){ throw new Error("No se pudieron descifrar tus datos con esa clave."); }
+      acApply(obj,D,$("aaLkSh").checked,j.ver,j.ts); try{ sessionStorage.setItem("aaUnlock",D.id); }catch(x){} msg("✓ Abriendo tus datos…"); location.reload();
+    }catch(x){ fails++; if(fails>=3) waitTo=Date.now()+Math.min(30000,1000*2**(fails-2)); msg(String(x&&x.message||x)); $("aaLkIn").select(); }
+    finally{ go.disabled=false; } };
+  $("aaLkNew").onclick=async()=>{ if(!pendD) return; $("aaLkNew").disabled=true; msg("Creando tu cuenta…");
+    try{ await acCreate(pendD,$("aaLkSh").checked); unlock(pendD.id); }catch(x){ msg(String(x&&x.message||x)); } finally{ $("aaLkNew").disabled=false; } };
+  /* botón para bloquear al momento */
+  const lockNow=()=>{ if(!AC){ toast("Primero entra con tu clave (botón de la cuenta) para poder bloquear."); return; } try{ sessionStorage.removeItem("aaUnlock"); }catch(e){} document.documentElement.classList.add("aalock"); $("aaLkP").textContent="Panel bloqueado. Ingresa tu clave para volver."; setTimeout(()=>$("aaLkIn").focus(),30); };
+  const mkL=cls=>{ const lb=document.createElement("button"); lb.type="button"; lb.className="b aalockbtn "+(cls||""); lb.title="Bloquear el panel"; lb.setAttribute("aria-label","Bloquear el panel docente"); lb.textContent="🔒"; lb.onclick=lockNow; return lb; };
+  const chip=$("acChip"); if(chip) chip.after(mkL());
+  const intro=$("intro"); if(intro) intro.appendChild(mkL("aalockintro"));
+  if(document.documentElement.classList.contains("aalock")) setTimeout(()=>$("aaLkIn").focus(),60);
+})();
 </script>
 </body>
 </html>

@@ -232,7 +232,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
     <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
     <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
-  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.15</span></p>
+  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.16</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -712,7 +712,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.15";
+  const AA_VER="2026.12.16";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
