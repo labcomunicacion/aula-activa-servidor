@@ -3008,7 +3008,7 @@ async function lvOpen(){
   p.on("disconnected",()=>{ if(LV.peer!==p) return; lvStatus(srvUrl()?"Reconectando con tu servidor…":"Reconectando…"); setTimeout(()=>{ try{ if(LV.peer===p) p.reconnect(); }catch(e){} },2000); });
   p.on("error",e=>lvStatus(e.type==="not-allowed"?"Tu servidor solo admite las salas de la cuenta de su dueño. Entra con tu clave (☁ en la portada) para usar tu sello.":e.type==="unavailable-id"?"Esta sala ya está abierta en otra pestaña o ventana. Ciérrala y vuelve a entrar a En vivo.":(e.type==="network"||e.type==="server-error")?(srvUrl()?"No se pudo conectar con tu servidor. Revisa la dirección en «Enlace y QR» y tu internet.":"Sin conexión al servidor de enlace. Revisa tu internet; reintentando…"):e.type==="invalid-key"?"El servidor rechazó la firma de la sala. Recarga la página; si persiste, revisa la dirección del servidor.":e.type==="invalid-id"?"El código de sala no es válido. Cámbialo en «Enlace y QR» (solo letras, números y guiones).":"Aviso de conexión: "+e.type+". Recarga la página si persiste."));
 }
-function lvClose(){ if(LV.peer){ lvAll("bye",{}); const p=LV.peer; LV.peer=null; setTimeout(()=>{ try{ p.destroy(); }catch(e){} },300); }
+function lvClose(why){ if(LV.peer){ lvAll("bye",why?{why}:{}); const p=LV.peer; LV.peer=null; setTimeout(()=>{ try{ p.destroy(); }catch(e){} },300); }
   LV.conns.clear(); LV.joined=new Set(); LV.hands.clear(); LV.poll=null; LV.votes=new Map(); LV.answers=new Map(); lvPoll(); lvAnsRender(); lvHands(); lvUpd(); }
 function lvUpd(){ const n=new Set([...LV.conns].map(c=>c._full).filter(Boolean)).size;
   $("lvConn").textContent=n; $("lvConnOf").textContent=students.length?` de ${students.length} conectados`:" conectados"; }
@@ -3216,7 +3216,7 @@ showResult=function(list,tag,cool,opts={}){ _showResult(list,tag,cool,opts);
 const _loadStudents=loadStudents;
 loadStudents=function(t){ _loadStudents(t); if(LV.peer){ lvAll("hi",{title:appName(),roster:lvRoster()}); lvUpd(); } };
 const _loadClass=loadClass;
-loadClass=function(){ if(LV.peer){ lvClose(); lvSys("Cambiaste de clase: la sala anterior se cerró."); } _loadClass(); if(mode==="live") lvEnter(); };
+loadClass=function(){ if(LV.peer){ lvClose("cls"); lvSys("Cambiaste de clase: la sala anterior se cerró."); } _loadClass(); if(mode==="live") lvEnter(); };
 
 
 /* ================= Banco de preguntas por clase y semana ================= */
@@ -4107,7 +4107,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.16";
+const AA_VER="2026.12.17";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */

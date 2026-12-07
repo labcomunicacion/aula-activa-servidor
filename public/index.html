@@ -177,6 +177,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
 .rbk .ok{color:#6ee7b7}.rbk .warn{color:#fbbf24}
 .rhlsig{display:block;padding:4px 8px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a;font-size:12.5px;line-height:1.35}
 .scode{display:flex;flex-direction:column;gap:10px}.scode h2{margin:0}.scode .bad{color:#fda4af;font-weight:700}
+.soff{display:flex;gap:10px;align-items:flex-start;border-color:rgba(251,191,36,.6)!important;background:rgba(251,191,36,.12)!important;font-weight:600;line-height:1.4}.soff span{font-size:22px;line-height:1}
+.off-live{opacity:.4;filter:grayscale(.6)}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -190,13 +192,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
     <p class="hint" id="sCodeMsg" role="status">Es tu código de la universidad (el mismo de Canvas). Este equipo lo recordará.</p>
     <button class="undo" id="sCodeBack" type="button">No soy yo · volver a la lista</button></div>
   <div id="sMain" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="scard soff" id="sOff" hidden role="status" aria-live="polite"><span aria-hidden="true">⏸</span><div id="sOffT"></div></div>
     <div class="scard scert" id="sCertCard" hidden><span class="scerti" aria-hidden="true">🎓</span><div><b>Tu certificado de hoy está listo</b><small>Descárgalo o compártelo cuando quieras.</small></div><button class="b pick" id="sCertOpen" type="button">Ver</button></div>
     <div class="sturn" id="sTurn" hidden role="status" aria-live="assertive"><small id="sTurnTag"></small><b id="sTurnTxt"></b><span id="sTurnReto"></span></div>
     <div class="scard sme"><span class="av" id="sAv"></span><div><b id="sName"></b><div class="smeta" id="sMeta"></div><div class="xpbar"><i id="sBar"></i></div></div><button class="undo" id="sNotMe" type="button">No soy yo</button></div>
-    <div class="scard slobby" id="sLobby" hidden></div>
-    <div class="scard"><h2>Reacciona</h2><div class="sreacts" id="sReacts"></div></div>
-    <div class="scard" id="sPoll" hidden></div>
-    <div class="scard"><h2>Chat de la clase</h2><div class="smsgs" id="sMsgs"></div>
+    <div class="scard slobby slive" id="sLobby" hidden></div>
+    <div class="scard slive"><h2>Reacciona</h2><div class="sreacts" id="sReacts"></div></div>
+    <div class="scard slive" id="sPoll" hidden></div>
+    <div class="scard slive"><h2>Chat de la clase</h2><div class="smsgs" id="sMsgs"></div>
       <form class="lvform" id="sForm"><input id="sIn" maxlength="200" placeholder="Escribe un mensaje…" autocomplete="off" aria-label="Mensaje"><button class="b pick">Enviar</button></form>
       <div class="controls" style="margin-top:8px"><button class="b" id="sAsk" type="button">Enviar como pregunta</button><button class="b" id="sHand" type="button">✋ Levantar la mano</button></div></div>
   </div>
@@ -232,7 +235,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
     <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
     <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
-  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.16</span></p>
+  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.17</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -446,9 +449,14 @@ function startStudent(){ bindCert();
   /* clave fuera de "cuentaExplosiva.": si docente.html se abre en el mismo sitio, no entra en la cuenta del docente */
   const codeK=f=>"aulaactiva.codigo@"+LV_SALA+"|"+f;
   const send=(t,d)=>{ try{ if(conn&&conn.open){ conn.send({t,d}); return true; } }catch(e){} return false; };
+  /* sin sala (el profesor la cerró o pasó a otra clase) o sin conexión: los botones se desactivan y se dice por qué */
+  let live=false, byeWhy="";
+  function setLive(on,msg){ if(LV_CTL) return; live=!!on; $("sOff").hidden=live; if(!live) $("sOffT").textContent=msg||"Sin conexión con la clase. Reintentando…";
+    document.querySelectorAll(".slive").forEach(el=>{ el.inert=!live; el.classList.toggle("off-live",!live); });
+    if(!live){ if(hand){ hand=false; updHand(); } $("sShh").hidden=true; tmSet(null); $("sTurn").hidden=true; } }
   function sToast(t){ document.querySelectorAll(".stoast").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="stoast"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
   EMO.forEach(e=>{ const b=document.createElement("button"); b.type="button"; b.className="b"; b.textContent=e; b.setAttribute("aria-label","Reacción "+e);
-    b.onclick=()=>{ const now=Date.now(); if(now-(b._t||0)<350||now-(window._lr||0)<200) return; b._t=now; window._lr=now; send("react",{e}); makeFly($("sFx"),e,"Tú"); b.animate&&b.animate([{transform:"scale(.85)"},{transform:"scale(1)"}],{duration:200}); }; $("sReacts").appendChild(b); });
+    b.onclick=()=>{ const now=Date.now(); if(now-(b._t||0)<350||now-(window._lr||0)<200) return; b._t=now; window._lr=now; if(!live||!send("react",{e})){ sToast("Sin conexión con la clase"); return; } makeFly($("sFx"),e,"Tú"); b.animate&&b.animate([{transform:"scale(.85)"},{transform:"scale(1)"}],{duration:200}); }; $("sReacts").appendChild(b); });
   function hello(f,code){ code=code||store.get(codeK(f))||""; tryCode=code; send("hello",code?{full:f,dev,code}:{full:f,dev}); }
   function askCode(f,msg,bad){ $("sMain").hidden=true; $("sPick").hidden=true; $("sCode").hidden=false; $("sCodeH").textContent="Hola, "+f.split(" ")[0]+": ingresa tu código de alumno";
     const mm=$("sCodeMsg"); mm.textContent=msg||"Es tu código de la universidad (el mismo de Canvas). Este equipo lo recordará."; mm.classList.toggle("bad",!!bad);
@@ -655,7 +663,7 @@ function startStudent(){ bindCert();
       req=Array.isArray(d.req)?d.req.map(x=>lvClean(x,140)):[];
       if(myFull&&roster.includes(myFull)){ lastTry=myFull; if(req.includes(myFull)&&!store.get(codeK(myFull))) askCode(myFull); else hello(myFull); } else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
     else if(m.t==="me"&&d){ if(!verified) return; if(d.full!==myFull){ if(d.full&&d.full===lastTry&&!LV_CTL){ myFull=d.full; store.set(meK,myFull); } else return; }
-      $("sCode").hidden=true; if(tryCode&&req.includes(myFull)) store.set(codeK(myFull),tryCode); myAj=!!d.aj; if(myAj){ awayPend=null; awayAt=0; awayCtx=null; try{ localStorage.removeItem("aaAway"); }catch(e){} } $("sPick").hidden=true; $("sMain").hidden=false; if(awayPend){ const ap=awayPend; awayPend=null; setTimeout(()=>{ if(ap.ms>=1500) awayReport(ap.ms,ap.c); },500); } $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
+      $("sCode").hidden=true; if(tryCode&&req.includes(myFull)) store.set(codeK(myFull),tryCode); byeWhy=""; setLive(true); myAj=!!d.aj; if(myAj){ awayPend=null; awayAt=0; awayCtx=null; try{ localStorage.removeItem("aaAway"); }catch(e){} } $("sPick").hidden=true; $("sMain").hidden=false; if(awayPend){ const ap=awayPend; awayPend=null; setTimeout(()=>{ if(ap.ms>=1500) awayReport(ap.ms,ap.c); },500); } $("sAv").innerHTML=avatar(myFull); $("sName").textContent=myFull;
       $("sMeta").textContent=`Nv ${+d.lvl||1} · ${lvClean(d.title,30)} · ${+d.xp||0} XP`; $("sBar").style.width=((+d.inLv||0)*10)+"%";
       if(d.gain>0){ sToast("+"+d.gain+" XP"); tone(1319,.12,.12,"triangle"); } else if(d.gain<0) sToast(d.gain+" XP");
       st("✓ Sala verificada · conectado como "+myFull.split(" ")[0]+". Lo que envíes aparece en la pantalla del profesor."); }
@@ -686,7 +694,9 @@ function startStudent(){ bindCert();
         logros:Array.isArray(d.logros)?d.logros.map(t=>lvClean(t,30)).slice(0,3):[],rank:lvClean(d.rank,40),star:!!d.star,photo:usePhoto&&myPhoto?myPhoto.img:null}); }
     else if(m.t==="rack"&&LV_CTL&&d){ if(!d.ok) sToast(d.cmd==="award"?"Ese premio ya no está disponible":"No se pudo guardar la nota"); }
     else if(m.t==="handdown"){ hand=false; updHand(); sToast("El profesor te dio la palabra"); }
-    else if(m.t==="bye") st("El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.");
+    else if(m.t==="bye"){ byeWhy=d&&d.why==="cls"?"cls":"bye";
+      const t=byeWhy==="cls"?"El profesor pasó a otra clase y cerró esta sala. Si vuelve a abrirla, te reconectas solo.":"El profesor cerró la sala. Si vuelve a abrirla, te reconectas solo.";
+      st(t); setLive(false,t); S=null; renderPoll(); LB=null; renderLobby(); }
   }
   let rPickId="", rDraft={};
   const AWD=[[1,"Participó"],[3,"Buena respuesta"],[5,"Excelente"]], NT=[["obs","Observación"],["pos","Positivo"],["mej","A mejorar"]];
@@ -712,7 +722,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.16";
+  const AA_VER="2026.12.17";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
@@ -801,7 +811,7 @@ function startStudent(){ bindCert();
     if(send("chat",{id:dev+now.toString(36),text,q,w:twMeta("chat",text)})) $("sIn").value=""; else sToast("Sin conexión"); }
   $("sForm").onsubmit=e=>{ e.preventDefault(); chat(false); };
   $("sAsk").onclick=()=>chat(true);
-  $("sHand").onclick=()=>{ hand=!hand; send("hand",{up:hand}); updHand(); };
+  $("sHand").onclick=()=>{ if(!live||!send("hand",{up:!hand})){ sToast("Sin conexión con la clase"); return; } hand=!hand; updHand(); };
   const peer=LV_RELAY?RelayPeer(null,{server:location.origin}):new Peer();
   let vFails=0;
   const connect=()=>{ if(failed) return; clearTimeout(timer); verified=false; queue=[];
@@ -811,7 +821,7 @@ function startStudent(){ bindCert();
         st(vFails>=2?(LV_CTL?"Tu computadora no responde. En docente.html pulsa «↻ Reabrir sala» en el panel En vivo (o recarga la página). Este control se conectará solo.":"El profesor todavía no responde. Espera un momento: te conectarás solo."):"La sala tarda en responder. Reintentando…");
         try{ conn.close(); }catch(e){} clearTimeout(timer); timer=setTimeout(connect,2500); } },10000); });
     conn.on("data",onRaw);
-    conn.on("close",()=>{ if(failed) return; st("Se perdió la conexión. Reintentando…"); clearTimeout(timer); timer=setTimeout(connect,3000); }); };
+    conn.on("close",()=>{ if(failed) return; st(byeWhy?$("sOffT").textContent:"Se perdió la conexión. Reintentando…"); if(!byeWhy) setLive(false,"Se perdió la conexión con la clase. Reintentando…"); else setLive(false,$("sOffT").textContent); clearTimeout(timer); timer=setTimeout(connect,3000); }); };
   peer.on("open",connect);
   peer.on("error",e=>{ if(failed) return; st(e.type==="peer-unavailable"?"La clase todavía no está abierta. Reintentando…":"Problema de conexión ("+e.type+"). Reintentando…");
     clearTimeout(timer); timer=setTimeout(()=>{ if(peer.disconnected){ try{ peer.reconnect(); }catch(x){} } else connect(); },4000); });
