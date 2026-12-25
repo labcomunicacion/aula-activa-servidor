@@ -4107,7 +4107,7 @@ const _lvPollIntro=lvPoll; lvPoll=function(){ _lvPollIntro(); const o=$("lvPollO
 };
 function i_words(h){ return h?h.querySelectorAll(".pw").length:0; }
 /* versión: el control avisa si está desactualizado */
-const AA_VER="2026.12.19";
+const AA_VER="2026.12.20";
 const _lvRStateV=lvRState; lvRState=function(){ const s=_lvRStateV(); s.v=AA_VER; return s; };
 
 /* ================= Sala de espera: llegada, puntualidad y repaso ================= */
@@ -5709,11 +5709,17 @@ function gmShuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ con
 function gmP(f){ let P=GM.p.get(f); if(!P){ P={g:0,n:0,ok:0,ord:gmShuffle(GM.qs.length),pos:0,st:"",seq:0,cur:-1,chest:null,pick:null}; GM.p.set(f,P); } return P; }
 const gmSend=(f,t,d)=>lvConnsOf(f).forEach(c=>lvSend(c,t,d));
 function gmEvent(txt,cls){ GM.ev.unshift({txt,cls:cls||"",t:Date.now()}); if(GM.ev.length>6) GM.ev.length=6; gmDraw(); }
-function gmNext(f){ if(!GM||!GM.on) return; const P=gmP(f); if(P.pos>=P.ord.length){ P.ord=gmShuffle(GM.qs.length); P.pos=0; }
+function gmNext(f){ if(!GM||!GM.on) return; const P=gmP(f);
+  if(P.pos>=P.ord.length){ if(P.st!=="done"){ P.st="done"; P.done=true; gmEvent(`${gmFirst(f)} terminó todas las preguntas ✓`,"up"); }
+    gmSend(f,"gdone",{gid:GM.id,g:P.g,n:P.n,ok:P.ok,total:GM.qs.length,rank:gmRank(f)}); gmCheckAll(); return; }
   P.cur=P.ord[P.pos++]; P.seq++; P.st="q"; const Q=GM.qs[P.cur]; gmSend(f,"gq",{gid:GM.id,n:P.seq,q:Q.q,o:Q.o,g:P.g}); }
+/* si todos los que están jugando ya terminaron, el juego acaba solo */
+function gmCheckAll(){ if(!GM||!GM.on) return; const here=resPresent().filter(f=>stuBy(f)), ps=here.map(f=>GM.p.get(f)).filter(Boolean);
+  if(!ps.length||ps.length<here.length||ps.some(P=>!P.done)) return; clearTimeout(GM._allT);
+  GM._allT=setTimeout(()=>{ if(GM&&GM.on&&resPresent().filter(f=>stuBy(f)).every(f=>{ const P=GM.p.get(f); return P&&P.done; })){ gmEvent("Todos terminaron las preguntas","up"); gmEnd(); } },3000); }
 function gmRank(f){ return gmPlayers().findIndex(x=>x.f===f)+1; }
 function gmStartFor(f){ if(!GM||!GM.on||!stuBy(f)) return; gmSend(f,"gstart",{gid:GM.id,end:GM.end,steal:GM.steal,title:"Cofres",now:Date.now()}); const P=gmP(f);
-  if(P.st==="chest"&&P.chest) gmSend(f,"ga",{gid:GM.id,n:P.seq,ok:true,c:GM.qs[P.cur].ok,g:P.g}); else if(P.st==="pick"&&P.pick) gmSend(f,"gpick",{gid:GM.id,n:P.seq,kind:P.pick.kind,v:P.pick.v,opts:P.pick.opts,g:P.g}); else gmNext(f); gmDraw(); }
+  if(P.st==="chest"&&P.chest) gmSend(f,"ga",{gid:GM.id,n:P.seq,ok:true,c:GM.qs[P.cur].ok,g:P.g}); else if(P.st==="pick"&&P.pick) gmSend(f,"gpick",{gid:GM.id,n:P.seq,kind:P.pick.kind,v:P.pick.v,opts:P.pick.opts.map((x,j)=>({j,nm:x.nm,g:x.g})),g:P.g}); else if(P.st==="done") gmSend(f,"gdone",{gid:GM.id,g:P.g,n:P.n,ok:P.ok,total:GM.qs.length,rank:gmRank(f)}); else if(P.st==="q"&&P.cur>=0){ const Q=GM.qs[P.cur]; gmSend(f,"gq",{gid:GM.id,n:P.seq,q:Q.q,o:Q.o,g:P.g}); } else gmNext(f); gmDraw(); }
 function gmRoll(f){ const others=gmPlayers().filter(x=>x.f!==f&&x.g>0); let pool=GM_OUT.filter(o=>GM.steal||(o[0]!=="roba"&&o[0]!=="cambia"));
   if(!others.length) pool=pool.filter(o=>o[0]!=="roba"&&o[0]!=="cambia");
   const tot=pool.reduce((a,o)=>a+o[2],0); let r=Math.random()*tot; for(const o of pool){ if((r-=o[2])<0) return {kind:o[0],v:o[1]}; } return {kind:"oro",v:10}; }
@@ -5806,7 +5812,7 @@ function gmSetup(){ if(GM&&GM.on){ toast("Ya hay un juego en curso."); return; }
   for(let w=1;w<=B.n;w++){ const n=gmEligible([String(w)]).length; if(!n) continue; const l=document.createElement("label"); l.innerHTML=`<input type="checkbox" value="${w}"${String(w)===act?" checked":""}> Semana ${w} <small>(${n})</small>`; wk.appendChild(l); }
   if(!wk.children.length) wk.innerHTML='<p class="hint">Tu banco no tiene preguntas con respuesta correcta todavía. Agrégalas en «Banco de preguntas».</p>';
   else if(!wk.querySelector("input:checked")) wk.querySelector("input").checked=true;
-  const upd=()=>{ const ws=[...wk.querySelectorAll("input:checked")].map(i=>i.value), n=gmEligible(ws).length; $("gmWkN").textContent=n?`${n} preguntas · cada alumno las recibe en otro orden y se repiten si las termina.`:"Elige al menos una semana."; $("gmGo").disabled=n<3; };
+  const upd=()=>{ const ws=[...wk.querySelectorAll("input:checked")].map(i=>i.value), n=gmEligible(ws).length; $("gmWkN").textContent=n?`${n} preguntas · cada alumno las recibe una vez, en otro orden. Si todos terminan antes del tiempo, el juego acaba solo.`:"Elige al menos una semana."; $("gmGo").disabled=n<3; };
   wk.onchange=upd; upd();
   const seg=$("gmMin"); seg.innerHTML=""; [3,5,8,10,15].forEach(m=>{ const b=document.createElement("button"); b.type="button"; b.className="b"; b.textContent=m+" min"; b.setAttribute("aria-pressed",String(m===GM_MIN)); b.onclick=()=>{ GM_MIN=m; seg.querySelectorAll(".b").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); }; seg.appendChild(b); });
   $("gmGo").onclick=()=>{ const ws=[...wk.querySelectorAll("input:checked")].map(i=>i.value); $("gmSetOv").hidden=true; gmStart({weeks:ws,min:GM_MIN,steal:$("gmSteal").checked,xp:$("gmXp").checked}); };
@@ -5820,8 +5826,8 @@ function gmDraw(){ const now=Date.now(); if(now-GM_DRAW<250){ clearTimeout(gmDra
     if(!top.length) pod.innerHTML='<p class="gmjoin">Nadie llegó a jugar.</p>';
     $("gmShut").onclick=gmClose; return; }
   const left=GM.end-now, tot=L.reduce((a,x)=>a+x.n,0), okN=L.reduce((a,x)=>a+x.ok,0);
-  ov.innerHTML=`<div class="gmhead"><h2>🎁 Cofres</h2><div class="gmtime${left<=30000?" low":""}" role="timer">${gmFmt(left)}</div></div><div class="gmboard"></div><div class="gmside"><div class="gmstat"><div><b>${L.length}</b><span>jugando</span></div><div><b>${tot?Math.round(okN*100/tot):0}%</b><span>aciertos · ${tot} resp.</span></div></div><div class="gmfeed"></div><p class="gmjoin">¿Aún no juegas? Entra a la clase desde tu celular.</p></div>`;
-  const bd=ov.querySelector(".gmboard"); L.slice(0,8).forEach((x,i)=>{ const r=document.createElement("div"); r.className="gmrow"; r.innerHTML=`<b class="pos">${i+1}</b><span class="av">${avatar(x.f)}</span><div><div class="nm"></div><div class="bar"><i style="width:${Math.round(x.g*100/max)}%"></i></div></div><span class="gold">${x.g} 🪙</span>`; r.querySelector(".nm").textContent=gmFirst(x.f); bd.appendChild(r); });
+  ov.innerHTML=`<div class="gmhead"><h2>🎁 Cofres</h2><div class="gmtime${left<=30000?" low":""}" role="timer">${gmFmt(left)}</div></div><div class="gmboard"></div><div class="gmside"><div class="gmstat"><div><b>${L.filter(x=>x.done).length}/${L.length}</b><span>terminaron</span></div><div><b>${tot?Math.round(okN*100/tot):0}%</b><span>aciertos · ${tot} resp.</span></div></div><div class="gmfeed"></div><p class="gmjoin">¿Aún no juegas? Entra a la clase desde tu celular.</p></div>`;
+  const bd=ov.querySelector(".gmboard"); L.slice(0,8).forEach((x,i)=>{ const r=document.createElement("div"); r.className="gmrow"; r.innerHTML=`<b class="pos">${i+1}</b><span class="av">${avatar(x.f)}</span><div><div class="nm"></div><div class="bar"><i style="width:${Math.round(x.g*100/max)}%"></i></div></div><span class="gold">${x.g} 🪙</span>`; r.querySelector(".nm").textContent=gmFirst(x.f)+(x.done?" ✓":""); bd.appendChild(r); });
   if(!L.length) bd.innerHTML='<p class="gmjoin">Esperando a que los alumnos respondan…</p>';
   const fd=ov.querySelector(".gmfeed"); GM.ev.slice(0,5).forEach(e=>{ const p=document.createElement("p"); p.className=e.cls; p.textContent=e.txt; fd.appendChild(p); });
   gmPanelTime(); }

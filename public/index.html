@@ -266,7 +266,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline
   <div class="scard rbk" id="rBk" hidden><h2>💾 Reporte de la clase</h2>
     <p class="hint" id="rBkInfo">Tu laptop guarda una copia de la sesión en tu servidor cada 30 segundos. Si se apaga o se va la luz, descárgala desde aquí.</p>
     <div class="rbkg"><button class="b pick" id="rBkX" type="button">📊 Excel</button><button class="b" id="rBkP" type="button">📄 PDF</button><button class="b" id="rBkT" type="button">💬 Chat (.txt)</button></div></div>
-  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.19</span></p>
+  <p class="foot">Aula Activa solo te pedirá tu código de alumno; nunca contraseñas ni otros datos personales. <span id="aaVer">v2026.12.20</span></p>
 </section>
 <div class="sfx" id="sFx" aria-hidden="true"></div>
 <div class="stm" id="sTm" hidden role="timer"><i></i><span></span><b></b></div>
@@ -730,6 +730,7 @@ function startStudent(){ bindCert();
       const box=c.querySelector(".sgchests"); [0,1,2].forEach(j=>{ const b=document.createElement("button"); b.type="button"; b.disabled=true; b.className=j===k?"open"+(bad?" bad":""):"dim"; b.innerHTML="<span>"+(j===k?(bad?"💨":"💰"):"🎁")+"</span><small></small>"; b.querySelector("small").textContent=lvClean(labels[j]||"",30); box.appendChild(b); });
       if(bad) tone(300,.2,.1,"sine"); else { tone(1046,.1,.1,"triangle"); tone(1568,.18,.1,"triangle",.1); } return; }
     if(t==="ghit"){ sToast(d.kind==="roba"?`😱 ${lvClean(d.by,30)} te robó ${+d.v}`:`🔄 ${lvClean(d.by,30)} intercambió su oro contigo`); const g=$("sgG"); if(g) g.textContent=GMS.g+" 🪙"; try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} return; }
+    if(t==="gdone"){ gmShow(`<div class="sgend"><p class="sgmsg ok">✅ ¡Terminaste todas las preguntas!</p><span>${+d.ok||0} de ${+d.total||0} correctas · ${+d.g||0} 🪙${+d.rank?" · vas en el puesto "+(+d.rank):""}</span><p class="hint">Espera el final del juego para ver tu puesto. Ojo: mientras tanto, otros todavía pueden robarte oro.</p></div>`); return; }
     if(t==="gend"){ clearInterval(gmTk); const top=(Array.isArray(d.top)?d.top:[]).slice(0,3);
       gmShow(`<div class="sgend"><p class="sgmsg">🏆 ¡Terminó el juego!</p><b class="big">${+d.rank?(+d.rank)+".º":"–"}</b><span>de ${+d.of||0} · ${+d.g||0} 🪙</span><span>${+d.ok||0} de ${+d.n||0} correctas${+d.xp?" · +"+(+d.xp)+" XP":""}</span><ol></ol><button class="b" type="button" id="sgClose">Cerrar</button></div>`);
       const ol=c.querySelector("ol"); top.forEach((x,i)=>{ const li=document.createElement("li"); li.textContent=["🥇","🥈","🥉"][i]+" "+lvClean(x.nm,40)+" · "+(+x.g||0)+" 🪙"; ol.appendChild(li); });
@@ -750,7 +751,7 @@ function startStudent(){ bindCert();
     if(m.t==="rdenied"&&LV_CTL){ $("rView").hidden=true; $("sTitle").textContent="Control remoto"; st("⚠ Este control ya no es válido. En tu computadora abre «Control remoto» y escanea el código nuevo."); return; }
     if(m.t==="rack"&&LV_CTL){ if(d&&!d.ok) sToast(d.cmd==="award"?"Ese premio ya no está disponible":d.cmd==="direct"?"Espera a que termine el sorteo":"No se pudo guardar la nota"); return; }
     if(m.t==="shh"&&!LV_CTL){ const on=!!(d&&d.on); $("sShh").hidden=!on; if(on){ try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){} } return; }
-    if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="preturn"||m.t==="res"||/^g(start|q|a|pick|res|hit|time|end)$/.test(m.t)||m.t==="state"||m.t==="tally"||m.t==="react")) return;
+    if(LV_CTL&&(m.t==="me"||m.t==="cert"||m.t==="turn"||m.t==="preturn"||m.t==="res"||/^g(start|q|a|pick|res|hit|time|end|done)$/.test(m.t)||m.t==="state"||m.t==="tally"||m.t==="react")) return;
     if(m.t==="hi"&&d){ roster=Array.isArray(d.roster)?d.roster.map(x=>lvClean(x,140)).filter(Boolean):[]; if(d.title) $("sTitle").textContent=lvClean(d.title,90);
       req=Array.isArray(d.req)?d.req.map(x=>lvClean(x,140)):[];
       if(myFull&&roster.includes(myFull)){ lastTry=myFull; if(req.includes(myFull)&&!store.get(codeK(myFull))) askCode(myFull); else hello(myFull); } else { myFull=""; showPick("✓ Sala verificada de tu profesor. Elige tu nombre de la lista."); } }
@@ -778,7 +779,7 @@ function startStudent(){ bindCert();
       if(mine){ tone(880,.15,.15,"triangle"); tone(1320,.25,.15,"triangle",.12); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} box.scrollIntoView({behavior:"smooth",block:"center"}); }
       clearTimeout(box._t); box._t=setTimeout(()=>{ box.hidden=true; },mine?25000:9000); }
     else if(m.t==="res"&&d){ renderRes(d); }
-    else if(/^g(start|q|a|pick|res|hit|time|end)$/.test(m.t)&&d){ gmMsg(m.t,d); }
+    else if(/^g(start|q|a|pick|res|hit|time|end|done)$/.test(m.t)&&d){ gmMsg(m.t,d); }
     else if(m.t==="preturn"&&d){ const box=$("sTurn"); box.hidden=false; box.classList.add("mine"); box.style.animation="none"; void box.offsetWidth; box.style.animation="";
       $("sTurnTag").textContent="Prepárate"; $("sTurnTxt").textContent="En unos segundos te toca"; $("sTurnReto").textContent=d.reto?lvClean(d.reto,220):"Tómate tu tiempo: el profesor te dará la palabra.";
       try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} box.scrollIntoView({behavior:"smooth",block:"center"}); clearTimeout(box._t); box._t=setTimeout(()=>{ box.hidden=true; },20000); }
@@ -816,7 +817,7 @@ function startStudent(){ bindCert();
       const aw=w.querySelector(".rraw");
       if(+p.aw>0){ if(!aw.classList.contains("done")){ aw.classList.add("done"); aw.innerHTML=""; } aw.textContent=`✓ +${+p.aw} XP para ${lvClean(p.first,40)}`; }
       else if(aw.classList.contains("done")){ rPickId=""; rResult(R); } else aw.querySelectorAll("button").forEach(x=>x.disabled=false); }); }
-  const AA_VER="2026.12.19";
+  const AA_VER="2026.12.20";
   function rVer(v){ const u=$("rUpd"); v=lvClean(v||"",20); if(!v||v===AA_VER){ u.hidden=true; return; }
     u.hidden=false; u.innerHTML=""; const b=document.createElement("b"), p=document.createElement("p");
     if(v>AA_VER){ b.textContent="⚠ Este control tiene una versión anterior"; p.textContent="Tu computadora usa una versión más nueva de Aula Activa. Toca el botón para cargar el control actualizado."; const k=document.createElement("button"); k.type="button"; k.className="b pick"; k.textContent="Actualizar el control"; k.onclick=()=>{ const u2=new URL(location.href); u2.searchParams.set("_v",Date.now().toString(36)); location.replace(u2.toString()); }; u.append(b,p,k); }
